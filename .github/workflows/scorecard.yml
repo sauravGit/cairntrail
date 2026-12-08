@@ -13,6 +13,8 @@ jobs:
   analysis:
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
+      actions: read
       security-events: write
       id-token: write
     steps:
