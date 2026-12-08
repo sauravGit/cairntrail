@@ -32,7 +32,8 @@
         "installer/install.sh"
       ],
       "draft": true,
-      "force-tag-creation": true
+      "force-tag-creation": true,
+      "release-as": "0.1.0"
     }
   }
 }
