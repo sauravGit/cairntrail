@@ -12,7 +12,7 @@
     "vendor/README.md"
   ],
   "engines": {
-    "node": ">=26.14.0"
+    "node": ">=26.0.0"
   },
   "os": [
     "darwin"
