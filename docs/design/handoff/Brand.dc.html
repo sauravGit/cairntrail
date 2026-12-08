@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cairntrail brand kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1F6F5F}a:hover{color:#155447}
+</style>
+</helmet>
+<div style="width: 1200px; height: 1300px; box-sizing: border-box; padding: 56px; background: #FBFAF8; color: #1F1B17; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 40px">Cairntrail brand kit</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="height: 220px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2DCD3; display: flex; align-items: center; justify-content: center; gap: 16px">
+<svg width="96" height="96" viewBox="0 0 64 64" role="img" aria-label="Cairntrail mark, light"><path d="M10 49.5C10 44.2 19.4 40.5 32 40.5S54 44.2 54 49.5 44.6 57 32 57 10 54.8 10 49.5Z" fill="#8A8073"></path><path d="M16.5 33.8C16.5 29.4 23.4 26.2 32.4 26.2S48 29.4 48 33.8 41.3 40 32.2 40 16.5 38.2 16.5 33.8Z" fill="#4A433B"></path><path d="M23 19.6C23 15.8 27.3 13 32.6 13S42 15.8 42 19.6 37.8 25.6 32.4 25.6 23 23.4 23 19.6Z" fill="#1F6F5F"></path></svg>
+<span style="font-size: 48px; font-weight: 700; letter-spacing: -1px">Cairn<span style="color: #1F6F5F">trail</span></span>
+</div>
+<div style="height: 220px; border-radius: 16px; background: #12100E; display: flex; align-items: center; justify-content: center; gap: 16px; color: #F2EEE8">
+<svg width="96" height="96" viewBox="0 0 64 64" role="img" aria-label="Cairntrail mark, dark"><path d="M10 49.5C10 44.2 19.4 40.5 32 40.5S54 44.2 54 49.5 44.6 57 32 57 10 54.8 10 49.5Z" fill="#8A8073"></path><path d="M16.5 33.8C16.5 29.4 23.4 26.2 32.4 26.2S48 29.4 48 33.8 41.3 40 32.2 40 16.5 38.2 16.5 33.8Z" fill="#D9D1C6"></path><path d="M23 19.6C23 15.8 27.3 13 32.6 13S42 15.8 42 19.6 37.8 25.6 32.4 25.6 23 23.4 23 19.6Z" fill="#5CC8B0"></path></svg>
+<span style="font-size: 48px; font-weight: 700; letter-spacing: -1px">Cairn<span style="color: #5CC8B0">trail</span></span>
+</div>
+</div>
+<p style="margin: 0; font-size: 16px; color: #5C544A">Mark: three stacked stones, the top stone in the trail accent. Wordmark: system sans, bold, "trail" in accent. Minimum mark size 16 px; clear space one stone height.</p>
+<h2 style="margin: 0; font-size: 24px">Color</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="12">
+<div style="border-radius: 12px; border: 1px solid #E2DCD3; overflow: hidden; background: #FFFFFF">
+<div style="height: 72px; background: {{s.hex}}"></div>
+<div style="padding: 10px 12px; font-size: 13px"><strong>{{s.name}}</strong><br><span style="color: #5C544A">{{s.hex}} · {{s.mode}}</span></div>
+</div>
+</sc-for>
+</div>
+<h2 style="margin: 0; font-size: 24px">Type</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div><p style="margin: 0 0 6px; font-size: 13px; color: #5C544A">Sans: system UI stack (no font downloads)</p><p style="margin: 0; font-size: 34px; font-weight: 700">Leave a trail for the next agent.</p></div>
+<div><p style="margin: 0 0 6px; font-size: 13px; color: #5C544A">Mono: ui-monospace, SF Mono, Menlo</p><p style="margin: 0; font-size: 22px; font-family: ui-monospace, 'SF Mono', Menlo, monospace">cairntrail refresh --consumer copilot-chat</p></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      swatches: [
+        { name: "Background", hex: "#FBFAF8", mode: "light" },
+        { name: "Text", hex: "#1F1B17", mode: "light" },
+        { name: "Muted", hex: "#5C544A", mode: "light" },
+        { name: "Accent", hex: "#1F6F5F", mode: "light" },
+        { name: "Warn", hex: "#9A4A06", mode: "light" },
+        { name: "Stone", hex: "#8A8073", mode: "both" },
+        { name: "Background", hex: "#12100E", mode: "dark" },
+        { name: "Text", hex: "#F2EEE8", mode: "dark" },
+        { name: "Muted", hex: "#B9B0A4", mode: "dark" },
+        { name: "Accent", hex: "#5CC8B0", mode: "dark" },
+        { name: "Warn", hex: "#F5B451", mode: "dark" },
+        { name: "Surface", hex: "#1B1815", mode: "dark" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

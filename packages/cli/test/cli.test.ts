@@ -1,0 +1,158 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { claudeSession, copilotSession, sandbox } from "../../core/test/helpers.js";
+import { main } from "../src/main.js";
+
+let outBuf = "";
+const saved = { ...process.env };
+let cwd: string;
+
+beforeEach(() => {
+  outBuf = "";
+  vi.spyOn(process.stdout, "write").mockImplementation((s: string | Uint8Array) => {
+    outBuf += String(s);
+    return true;
+  });
+  cwd = process.cwd();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  process.env = { ...saved };
+  process.chdir(cwd);
+});
+
+function useSandbox() {
+  const sb = sandbox();
+  Object.assign(process.env, sb.env);
+  return sb;
+}
+
+async function run(...args: string[]): Promise<{ code: number; out: string }> {
+  outBuf = "";
+  const code = await main(args);
+  return { code, out: outBuf };
+}
+
+describe("cli", () => {
+  it("prints help and version", async () => {
+    useSandbox();
+    expect((await run()).out).toMatch(/leave a trail for the next agent/);
+    expect((await run("help")).out).toMatch(/project add <root>/);
+    expect((await run("version")).out).toMatch(/engine deja-vu 0\.25\.4 \(pinned\)/);
+  });
+
+  it("registers, lists, finds, denies and removes projects", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "alpha", "app");
+    mkdirSync(root, { recursive: true });
+    expect((await run("deny", sb.code)).out).toMatch(/denied/);
+    await expect(run("project", "add", sb.code)).rejects.toThrow(/denied container/);
+    expect((await run("project", "add", root, "--name", "Alpha")).out).toMatch(/registered Alpha/);
+    expect((await run("project", "list")).out).toContain(root);
+    expect(JSON.parse((await run("project", "list", "--json")).out).projects).toHaveLength(1);
+    expect((await run("project", "which", join(root))).code).toBe(0);
+    const miss = await run("project", "which", sb.code, "--json");
+    expect(miss.code).toBe(3);
+    expect(miss.out.trim()).toBe("null");
+    expect((await run("project", "which", sb.code)).out).toMatch(/not inside a registered project/);
+    await expect(run("project", "add", root, "--json")).rejects.toThrow(/already registered/);
+  });
+
+  it("runs the continuity loop from inside a project directory", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "beta", "svc");
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "limits.ts"), "export const n = 1;\n");
+    await run("project", "add", root);
+    process.chdir(root);
+    claudeSession(sb, "s1", root, [{ role: "user", text: "clitranscriptword hello" }]);
+    copilotSession(sb, "ws", { folder: root }, "c1", [
+      { user: "copilot clitranscriptword", reply: "ok" },
+    ]);
+    expect((await run("ingest")).out).toMatch(/Claude Code \(CLI\): 1 admitted/);
+    expect((await run("ingest", "--json")).out).toMatch(/"coverage"/);
+    const pub = await run(
+      "publish",
+      "--agent",
+      "claude-code",
+      "--kind",
+      "failed_command",
+      "--text",
+      "tests fail",
+      "--command",
+      "pnpm test",
+      "--exit-code",
+      "1",
+      "--file",
+      "limits.ts",
+      "--evidence",
+      "ci log",
+    );
+    expect(pub.out).toMatch(/published rev 1/);
+    expect(
+      (
+        await run(
+          "publish",
+          "--agent",
+          "copilot-chat",
+          "--kind",
+          "decision",
+          "--text",
+          "x",
+          "--supersedes",
+          "1",
+          "--rationale",
+          "r",
+          "--json",
+        )
+      ).out,
+    ).toMatch(/"rev": 2/);
+    const r = await run("refresh", "--consumer", "copilot-chat");
+    expect(r.out).toMatch(/Cairntrail handoff/);
+    expect(
+      (await run("refresh", "--consumer", "copilot-chat", "--skip-ingest", "--json")).out,
+    ).toMatch(/"receipt"/);
+    expect((await run("search", "clitranscriptword")).out).toMatch(/2 transcript hit/);
+    expect((await run("search", "clitranscriptword", "--json")).out).toMatch(/"transcriptHits"/);
+    expect((await run("search", "nothingmatchesthis")).code).toBe(1);
+    expect((await run("status")).out).toMatch(/consumer copilot-chat: acquired rev 2/);
+    expect((await run("status", "--json")).out).toMatch(/"ledgerHead": 2/);
+    expect((await run("sources")).out).toMatch(/claude-code/);
+    expect((await run("sources", "--json")).out).toMatch(/"roots"/);
+    expect((await run("doctor")).out).toMatch(/engine ok/);
+  });
+
+  it("refuses to act outside a registered project and needs --yes to purge", async () => {
+    const sb = useSandbox();
+    process.chdir(sb.code);
+    await expect(run("status")).rejects.toThrow(/not inside a registered project/);
+    await expect(run("purge", "--all")).rejects.toThrow(/--yes/);
+    await expect(run("purge", "--project", "nope", "--yes")).rejects.toThrow(
+      /registered root or a project id/,
+    );
+    await expect(run("bogus")).rejects.toThrow(/unknown command/);
+    await expect(run("search")).rejects.toThrow();
+  });
+
+  it("purges one project or everything", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "gamma");
+    mkdirSync(root, { recursive: true });
+    const id = JSON.parse((await run("project", "add", root, "--json")).out).id as string;
+    await run(
+      "publish",
+      "--project",
+      root,
+      "--agent",
+      "claude-code",
+      "--kind",
+      "note",
+      "--text",
+      "x",
+    );
+    expect((await run("purge", "--project", root, "--yes")).out).toMatch(new RegExp(id));
+    expect((await run("project", "remove", root)).out).toMatch(/unregistered/);
+    expect((await run("purge", "--all", "--yes")).out).toMatch(/deleted/);
+  });
+});

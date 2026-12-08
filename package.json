@@ -14,11 +14,14 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:mutation": "stryker run",
+    "test:mutation": "stryker run; pnpm install --frozen-lockfile --force >/dev/null",
     "deja:fetch": "node scripts/fetch-deja.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.11.0",

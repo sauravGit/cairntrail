@@ -1,0 +1,6 @@
+{
+  "type": "stdio",
+  "command": "__CLI__",
+  "args": ["mcp", "--consumer", "claude-code", "--project", "__ROOT__"],
+  "env": {}
+}

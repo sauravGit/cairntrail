@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cairntrail project page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1F6F5F}a:hover{color:#155447}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+</style>
+</helmet>
+<div style="background: {{bg}}; color: {{text}}; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.55; min-height: 100vh">
+<header style="max-width: 1200px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{text}}; font-weight: 700; font-size: 20px">
+<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 49.5C10 44.2 19.4 40.5 32 40.5S54 44.2 54 49.5 44.6 57 32 57 10 54.8 10 49.5Z" fill="#8A8073"></path><path d="M16.5 33.8C16.5 29.4 23.4 26.2 32.4 26.2S48 29.4 48 33.8 41.3 40 32.2 40 16.5 38.2 16.5 33.8Z" fill="{{stone2}}"></path><path d="M23 19.6C23 15.8 27.3 13 32.6 13S42 15.8 42 19.6 37.8 25.6 32.4 25.6 23 23.4 23 19.6Z" fill="{{accent}}"></path></svg>
+<span>Cairn<span style="color: {{accent}}">trail</span></span></a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-size: 15px">
+<a href="#how" style="color: {{muted}}; text-decoration: none">How it works</a>
+<a href="#privacy" style="color: {{muted}}; text-decoration: none">Privacy</a>
+<a href="#install" style="color: {{muted}}; text-decoration: none">Install</a>
+<a href="#docs" style="color: {{muted}}; text-decoration: none">Docs</a>
+<a href="https://github.com/sauravGit/cairntrail" style="color: {{muted}}; text-decoration: none">GitHub</a>
+<button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark theme" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{border}}; background: {{surface}}; color: {{text}}; font: inherit; cursor: pointer">{{themeLabel}}</button>
+</nav>
+</header>
+
+<section id="top" style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 40px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 460px; min-width: 0">
+<p style="margin: 0 0 16px; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: {{accent}}">Open source · macOS · MCP</p>
+<h1 style="margin: 0 0 20px; font-size: 60px; line-height: 1.05; letter-spacing: -0.02em">Leave a trail for the next agent.</h1>
+<p style="margin: 0 0 28px; font-size: 20px; color: {{muted}}; max-width: 560px">Switch between Claude Code and GitHub Copilot Chat without losing the thread. Decisions, rejected approaches, failed commands and next steps carry over, scoped to one project, with receipts.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="#install" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 10px; background: {{accent}}; color: {{onAccent}}; font-weight: 600; text-decoration: none">Install in 60 seconds</a>
+<a href="#docs" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid {{border}}; color: {{text}}; font-weight: 600; text-decoration: none">Read the docs</a>
+</div>
+<p style="margin: 20px 0 0; font-size: 14px; color: {{muted}}">Apache-2.0 · local only · no telemetry · no daemon</p>
+</div>
+<div style="flex: 1 1 520px; min-width: 0; border-radius: 16px; border: 1px solid {{border}}; background: {{surface}}; overflow: hidden">
+<div style="display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid {{border}}; font-size: 13px; color: {{muted}}"><span>Demo: synthetic project</span><span style="margin-left: auto">illustration</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div style="padding: 18px; border-right: 1px solid {{border}}; font-size: 13px">
+<p style="margin: 0 0 10px; font-weight: 700">Claude Code · terminal</p>
+<pre style="margin: 0; white-space: pre-wrap; color: {{muted}}">&gt; cairntrail_publish
+  decision: token bucket limiter
+  why: bursty clients
+&gt; cairntrail_publish
+  rejected: fixed window
+&gt; cairntrail_publish
+  failed: pnpm test (exit 1)</pre>
+</div>
+<div style="padding: 18px; font-size: 13px; background: {{surface2}}">
+<p style="margin: 0 0 10px; font-weight: 700">Copilot Chat · VS Code</p>
+<pre style="margin: 0; white-space: pre-wrap; color: {{muted}}">#cairntrail_refresh
+receipt 7c1e… rev 0 -&gt; 3
+Decision: token bucket
+Rejected: fixed window
+Failed: pnpm test (exit 1)
+Next: add jitter test</pre>
+</div>
+</div>
+</div>
+</section>
+
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: 56px 32px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.01em">How it works</h2>
+<p style="margin: 0 0 32px; color: {{muted}}; font-size: 18px">Happens-before semantics: whatever one agent published, the next refresh is guaranteed to see.</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<div style="padding: 22px; border-radius: 12px; border: 1px solid {{border}}; background: {{surface}}">
+<p style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{accent}}">{{s.n}}</p>
+<h3 style="margin: 0 0 8px; font-size: 18px">{{s.title}}</h3>
+<p style="margin: 0; font-size: 15px; color: {{muted}}">{{s.body}}</p>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 56px 32px">
+<h2 style="margin: 0 0 32px; font-size: 36px; letter-spacing: -0.01em">What carries over</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{features}}" as="f" hint-placeholder-count="6">
+<div style="padding: 22px; border-radius: 12px; background: {{surface2}}">
+<h3 style="margin: 0 0 8px; font-size: 18px">{{f.title}}</h3>
+<p style="margin: 0; font-size: 15px; color: {{muted}}">{{f.body}}</p>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section id="privacy" style="max-width: 1200px; margin: 0 auto; padding: 56px 32px">
+<div style="border-radius: 16px; border: 1px solid {{border}}; background: {{surface}}; padding: 40px; display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 1 1 320px">
+<h2 style="margin: 0 0 12px; font-size: 32px">Trust and privacy</h2>
+<p style="margin: 0; color: {{muted}}">Cairntrail reads transcripts on your Mac and never uploads them. Context it returns to Claude or Copilot is sent by those tools to their model providers, under their terms.</p>
+</div>
+<ul style="flex: 1 1 420px; margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px">
+<li>Explicit project registry. A folder of projects is never a project.</li>
+<li>Mixed or ambiguous sessions are quarantined, never guessed.</li>
+<li>Secrets redacted before indexing, in the UI, logs and handoffs.</li>
+<li>Loopback monitor with CSRF, DNS-rebinding and origin checks.</li>
+<li>Signed, attested releases. Uninstall restores your configs byte for byte.</li>
+</ul>
+</div>
+</section>
+
+<section id="install" style="max-width: 1200px; margin: 0 auto; padding: 56px 32px">
+<h2 style="margin: 0 0 20px; font-size: 36px">Install</h2>
+<div role="tablist" aria-label="Install method" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid {{border}}; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-weight: 600; cursor: pointer">{{t.label}}</button>
+</sc-for>
+</div>
+<pre style="margin: 0; padding: 22px; border-radius: 12px; background: {{codeBg}}; color: {{codeFg}}; font-size: 15px; white-space: pre-wrap; overflow-x: auto">{{installCode}}</pre>
+<p style="margin: 12px 0 0; font-size: 14px; color: {{muted}}">{{installNote}}</p>
+</section>
+
+<section id="docs" style="max-width: 1200px; margin: 0 auto; padding: 56px 32px 96px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<a href="#docs" style="padding: 24px; border-radius: 12px; border: 1px solid {{border}}; text-decoration: none; color: {{text}}"><h3 style="margin: 0 0 6px">Quick start</h3><span style="color: {{muted}}">Two agents, one project, five minutes.</span></a>
+<a href="#docs" style="padding: 24px; border-radius: 12px; border: 1px solid {{border}}; text-decoration: none; color: {{text}}"><h3 style="margin: 0 0 6px">Continuity profile v0.1</h3><span style="color: {{muted}}">The JSON contracts, receipts and guarantees.</span></a>
+<a href="#docs" style="padding: 24px; border-radius: 12px; border: 1px solid {{border}}; text-decoration: none; color: {{text}}"><h3 style="margin: 0 0 6px">Design decisions</h3><span style="color: {{muted}}">Alternatives, tradeoffs and measured results.</span></a>
+</div>
+</section>
+<footer style="border-top: 1px solid {{border}}; padding: 28px 32px; text-align: center; font-size: 14px; color: {{muted}}">Cairntrail is open source under Apache-2.0. Not affiliated with Anthropic, GitHub or Microsoft.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dark: null, tab: "macos" }; }
+  renderVals() {
+    const dark = this.state.dark ?? (this.props.dark ?? false);
+    const c = dark
+      ? { bg: "#12100E", surface: "#1B1815", surface2: "#24201C", border: "#3A342E", text: "#F2EEE8", muted: "#B9B0A4", accent: "#5CC8B0", onAccent: "#12100E", stone2: "#D9D1C6", codeBg: "#0B0A09", codeFg: "#E9E3DA" }
+      : { bg: "#FBFAF8", surface: "#FFFFFF", surface2: "#F3F0EB", border: "#E2DCD3", text: "#1F1B17", muted: "#5C544A", accent: "#1F6F5F", onAccent: "#FFFFFF", stone2: "#4A433B", codeBg: "#1F1B17", codeFg: "#F2EEE8" };
+    const installs = {
+      macos: { label: "macOS installer", code: "curl -fsSLO https://github.com/sauravGit/cairntrail/releases/latest/download/install.sh\nbash install.sh --project ~/code/my-app --dry-run\nbash install.sh --project ~/code/my-app", note: "Verifies checksums and build provenance, asks before editing Claude or VS Code config, backs up everything it touches." },
+      brew: { label: "Homebrew", code: "brew install sauravGit/tap/cairntrail\ncairntrail project add ~/code/my-app", note: "Planned with the first public release." },
+      npx: { label: "npx", code: "npx cairntrail project add ~/code/my-app\nnpx cairntrail refresh", note: "Planned with the first public release." }
+    };
+    const pick = installs[this.state.tab];
+    return {
+      ...c,
+      themeLabel: dark ? "Light theme" : "Dark theme",
+      toggle: () => this.setState({ dark: !dark }),
+      installCode: pick.code,
+      installNote: pick.note,
+      tabs: Object.entries(installs).map(([id, v]) => ({ label: v.label, selected: id === this.state.tab ? "true" : "false", bg: id === this.state.tab ? c.accent : c.surface, fg: id === this.state.tab ? c.onAccent : c.text, pick: () => this.setState({ tab: id }) })),
+      steps: [
+        { n: "01", title: "Register a project", body: "One root, explicitly. Same-named repos stay separate." },
+        { n: "02", title: "Agents publish", body: "Decisions, rejected approaches, failed commands, next steps." },
+        { n: "03", title: "Refresh anywhere", body: "The other agent acquires everything since its last receipt." },
+        { n: "04", title: "Inspect it all", body: "A local monitor shows scope, coverage, evidence and receipts." }
+      ],
+      features: [
+        { title: "Decisions with rationale", body: "Why, not just what. Superseded decisions are marked." },
+        { title: "Rejected approaches", body: "So the next agent does not retry what already failed." },
+        { title: "Failed commands", body: "Command and exit code, straight from the source." },
+        { title: "Stale-claim detection", body: "A file change flags the conclusions that depended on it." },
+        { title: "Exact evidence", body: "Scoped search over sanitized transcripts of both agents." },
+        { title: "Receipts", body: "Every publish and acquire is recorded, per consumer." }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

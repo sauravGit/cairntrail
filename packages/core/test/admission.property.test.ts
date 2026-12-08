@@ -97,4 +97,50 @@ describe("admission policy (property-based)", () => {
     });
     expect(d(["/w/alpha/app/src"], { unparseable: true })).toMatchObject({ status: "admitted" });
   });
+
+  it("never admits through ambiguous ownership (overlapping records) and reports what matched", () => {
+    const nested: ProjectRecord[] = [
+      ...projects,
+      { id: "n", name: "src", root: "/w/alpha/app/src", registeredAt: "" },
+    ];
+    expect(
+      decideAdmission(
+        { paths: ["/w/alpha/app/src/x"], multiRoot: false, unparseable: false },
+        nested,
+        A,
+      ).status,
+    ).toBe("rejected");
+    expect(
+      decideAdmission(
+        { paths: ["/w/alpha/app", "/w/beta/app"], multiRoot: false, unparseable: false },
+        projects,
+        A,
+      ),
+    ).toEqual({
+      status: "quarantined",
+      reason: "mixed-scope",
+      matched: ["a", "b"],
+    });
+    expect(
+      decideAdmission(
+        { paths: ["/w/alpha/app"], multiRoot: false, unparseable: false },
+        projects,
+        A,
+      ),
+    ).toEqual({
+      status: "admitted",
+      reason: "in-scope",
+      matched: ["a"],
+    });
+    for (const [extra, reason] of [
+      [{ unparseable: true }, "unparseable"],
+      [{ multiRoot: true }, "multi-root-workspace"],
+      [{}, "no-scope-signal"],
+    ] as const) {
+      expect(
+        decideAdmission({ paths: [], multiRoot: false, unparseable: false, ...extra }, projects, A)
+          .matched,
+      ).toEqual([]);
+    }
+  });
 });
