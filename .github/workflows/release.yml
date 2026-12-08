@@ -1,8 +1,11 @@
 name: Release
 
 # Runs when release-please (or a maintainer) pushes a vX.Y.Z tag. Builds and attests the
-# macOS artifacts on their own architectures, then every publish step waits for a manual
-# approval in its own GitHub environment. Nothing is published without that approval.
+# macOS artifacts on their own architectures and attaches them to a draft GitHub release.
+# The external publish jobs (Marketplace, Open VSX, Homebrew) run only when the repository
+# variable RELEASE_APPROVED_TAG equals this tag, set by a maintainer for that one release.
+# Each job also runs in its own GitHub environment; on plans that support required
+# reviewers, add one to each environment for a second, interactive approval.
 
 on:
   push:
@@ -140,6 +143,7 @@ jobs:
 
   vscode-marketplace:
     needs: assemble
+    if: ${{ vars.RELEASE_APPROVED_TAG != '' && vars.RELEASE_APPROVED_TAG == (inputs.tag || github.ref_name) }}
     runs-on: ubuntu-24.04
     environment: vscode-marketplace
     steps:
@@ -156,6 +160,7 @@ jobs:
 
   open-vsx:
     needs: assemble
+    if: ${{ vars.RELEASE_APPROVED_TAG != '' && vars.RELEASE_APPROVED_TAG == (inputs.tag || github.ref_name) }}
     runs-on: ubuntu-24.04
     environment: open-vsx
     steps:
@@ -172,6 +177,7 @@ jobs:
 
   homebrew-tap:
     needs: assemble
+    if: ${{ vars.RELEASE_APPROVED_TAG != '' && vars.RELEASE_APPROVED_TAG == (inputs.tag || github.ref_name) }}
     runs-on: ubuntu-24.04
     environment: homebrew-tap
     steps:

@@ -19,7 +19,7 @@ jobs:
       pull-requests: write
     steps:
       # Opens or updates the release PR from Conventional Commits. Merging it creates a draft
-      # GitHub release and tag; nothing is published until release.yml's approvals pass.
+      # GitHub release and tag; nothing leaves GitHub until a maintainer approves that tag (see release.yml).
       - id: rp
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
@@ -27,7 +27,7 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # Tags pushed with GITHUB_TOKEN do not trigger other workflows, so the release build is
-  # called directly. Every publish step inside still waits for its environment's approval.
+  # called directly. Its external publish jobs still need RELEASE_APPROVED_TAG set to the tag.
   release:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'

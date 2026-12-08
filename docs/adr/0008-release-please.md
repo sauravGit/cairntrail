@@ -13,4 +13,7 @@ with less ceremony.
 
 After a tag, the release workflow builds arm64 and x86_64 artifacts on their own architectures,
 attests build provenance, publishes `checksums.txt`, the `.vsix`, the Homebrew formula and the
-npm package. Each publish step runs in a GitHub environment that requires manual approval.
+npm package. Each external publish step runs only when the repository variable `RELEASE_APPROVED_TAG`
+equals the tag being released, so a maintainer approves one release at a time. Each also runs
+in its own GitHub environment, limited to `main` and `v*` tags; required reviewers can be added
+there on plans that support them for private repositories.
