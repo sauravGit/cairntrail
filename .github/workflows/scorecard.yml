@@ -11,6 +11,8 @@ permissions: read-all
 
 jobs:
   analysis:
+    # With the default token Scorecard can only analyze public repositories; runs once public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
