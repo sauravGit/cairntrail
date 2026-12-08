@@ -1,5 +1,4 @@
 ---
-
 name: cairntrail-refresh
 description: Refresh Cairntrail continuity for this project and continue from the handoff. Use when starting work, when the user says another agent (for example GitHub Copilot Chat) worked on this project, or when asked to refresh or continue.
 ---

@@ -138,9 +138,8 @@ describe("admission policy (property-based)", () => {
       [{}, "no-scope-signal"],
     ] as const) {
       expect(
-        decideAdmission({ paths: [], multiRoot: false, unparseable: false, ...extra }, projects, A)
-          .matched,
-      ).toEqual([]);
+        decideAdmission({ paths: [], multiRoot: false, unparseable: false, ...extra }, projects, A),
+      ).toEqual({ status: "quarantined", reason, matched: [] });
     }
   });
 });

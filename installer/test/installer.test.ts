@@ -18,6 +18,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const release = join(repo, "release");
+const VERSION = JSON.parse(readFileSync(join(repo, "packages/cli/package.json"), "utf8"))
+  .version as string;
 const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
 
 /** Every file under dir with its hash: used to prove "nothing changed". */
@@ -184,7 +186,12 @@ describe("installer (macOS)", () => {
       b.project,
     ]);
     expect(merged.mcpServers.cairntrail.command).toBe(cli);
-    expect(existsSync(join(b.project, ".claude/skills/cairntrail-refresh/SKILL.md"))).toBe(true);
+    const skill = readFileSync(
+      join(b.project, ".claude/skills/cairntrail-refresh/SKILL.md"),
+      "utf8",
+    );
+    // Claude Code reads YAML frontmatter: it must open on the first line.
+    expect(skill).toMatch(/^---\nname: cairntrail-refresh\ndescription: .+\n---\n/);
     const list = JSON.parse(
       execFileSync(cli, ["project", "list", "--json"], { env: b.env, encoding: "utf8" }),
     );
@@ -214,7 +221,7 @@ describe("installer (macOS)", () => {
     expect(readFileSync(mcp, "utf8")).toBe(original);
     expect(existsSync(join(b.project, ".claude"))).toBe(false);
     expect(existsSync(cli)).toBe(false);
-    expect(existsSync(join(b.home, ".local/lib/cairntrail/0.1.0"))).toBe(false);
+    expect(existsSync(join(b.home, `.local/lib/cairntrail/${VERSION}`))).toBe(false);
     expect(existsSync(join(b.home, ".local/share/cairntrail-install"))).toBe(false);
   });
 
@@ -225,7 +232,15 @@ describe("installer (macOS)", () => {
     expect(existsSync(join(b.project, ".mcp.json"))).toBe(true);
     const data = join(b.home, "Library/Application Support/Cairntrail");
     expect(statSync(data).isDirectory()).toBe(true);
-    const u = uninstall(b, "--purge");
+    // Use the copy the installer placed, as a user would.
+    const u = spawnSync(
+      "bash",
+      [join(b.home, `.local/lib/cairntrail/${VERSION}/uninstall.sh`), "--purge"],
+      {
+        env: b.env,
+        encoding: "utf8",
+      },
+    );
     expect(u.status, u.stderr).toBe(0);
     expect(existsSync(join(b.project, ".mcp.json"))).toBe(false);
     expect(existsSync(data)).toBe(false);
@@ -245,7 +260,7 @@ describe("installer (macOS)", () => {
   it("installs the binary matching this machine's architecture", () => {
     const b = box();
     expect(install(b, "--allow-unsigned", "--claude", "no").status).toBe(0);
-    const v = readFileSync(join(b.home, ".local/lib/cairntrail/0.1.0/VERSION"), "utf8").split(
+    const v = readFileSync(join(b.home, `.local/lib/cairntrail/${VERSION}/VERSION`), "utf8").split(
       "\n",
     )[1];
     const machine = execFileSync("uname", ["-m"], { encoding: "utf8" }).trim();
@@ -258,9 +273,13 @@ describe("installer (macOS)", () => {
       translated = "0";
     }
     expect(v).toBe(machine === "arm64" || translated === "1" ? "arm64" : "amd64");
-    const engine = execFileSync("file", [join(b.home, ".local/lib/cairntrail/0.1.0/vendor/deja")], {
-      encoding: "utf8",
-    });
+    const engine = execFileSync(
+      "file",
+      [join(b.home, `.local/lib/cairntrail/${VERSION}/vendor/deja`)],
+      {
+        encoding: "utf8",
+      },
+    );
     expect(engine).toContain(v === "arm64" ? "arm64" : "x86_64");
   });
 });

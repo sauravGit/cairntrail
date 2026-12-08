@@ -7,8 +7,19 @@
     const e = document.createElement(tag);
     if (text !== undefined && text !== null) e.textContent = String(text);
     if (cls) e.className = cls;
+    // Height-capped, scrollable text must be reachable by keyboard (WCAG 2.1.1).
+    if (tag === "pre") e.tabIndex = 0;
     return e;
   };
+  // Height-capped lists scroll; give them a keyboard stop and a name (WCAG 2.1.1, axe
+  // scrollable-region-focusable). Done here because they are not interactive elements.
+  for (const id of ["timeline", "activity"]) {
+    const list = document.getElementById(id);
+    if (list) {
+      list.tabIndex = 0;
+      list.setAttribute("aria-labelledby", `h-${id}`);
+    }
+  }
   const api = async (path, init = {}) => {
     const res = await fetch(path, {
       ...init,

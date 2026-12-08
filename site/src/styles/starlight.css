@@ -1,0 +1,32 @@
+/* Map Cairntrail brand tokens onto Starlight's theme variables (both themes). */
+:root {
+  --sl-font: var(--ct-font-sans);
+  --sl-font-mono: var(--ct-font-mono);
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e3f1ec;
+  --sl-color-accent: #1f6f5f;
+  --sl-color-accent-high: #155447;
+  --sl-color-white: #1f1b17;
+  --sl-color-gray-1: #2e2925;
+  --sl-color-gray-2: #4a433b;
+  --sl-color-gray-3: #5c544a;
+  --sl-color-gray-4: #8a8073;
+  --sl-color-gray-5: #cfc7bc;
+  --sl-color-gray-6: #f3f0eb;
+  --sl-color-gray-7: #fbfaf8;
+  --sl-color-black: #ffffff;
+}
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #173a33;
+  --sl-color-accent: #5cc8b0;
+  --sl-color-accent-high: #c4efe5;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #f2eee8;
+  --sl-color-gray-2: #d9d1c6;
+  --sl-color-gray-3: #b9b0a4;
+  --sl-color-gray-4: #8a8073;
+  --sl-color-gray-5: #4a433b;
+  --sl-color-gray-6: #24201c;
+  --sl-color-black: #12100e;
+}

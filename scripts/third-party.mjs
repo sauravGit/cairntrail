@@ -74,6 +74,16 @@ None. The UI uses the operating system's font stack. The Cairntrail logo is orig
 `;
 for (const p of sorted)
   md += `### ${p.name}@${p.version}\n\n\`\`\`text\n${p.text || `${p.license} (no license file shipped in the package)`}\n\`\`\`\n\n`;
+// The website (not part of the installed product) ships client code from these projects.
+md += `
+## Website (sauravgit.github.io/cairntrail)
+
+The docs site and project page are built with, and serve client code from, these MIT-licensed
+projects: Astro, Starlight (including its Pagefind search UI and Expressive Code), Mermaid and
+astro-mermaid. Exact versions are in \`site/package.json\` and \`pnpm-lock.yaml\`. The site uses the
+reader's system fonts; no web fonts or icon sets are bundled beyond Starlight's own MIT icons.
+All Cairntrail artwork (logo, marks, social preview, demo illustration) is original.
+`;
 writeFileSync(join(root, "THIRD_PARTY_NOTICES.md"), md);
 console.log(
   `THIRD_PARTY_NOTICES.md: ${sorted.length} bundled packages, all allow-listed; deja README ${deja.length} bytes checked`,

@@ -14,7 +14,9 @@
       "!**/.vendor",
       "!site/.astro",
       "!**/*.astro",
-      "!**/fixtures"
+      "!**/fixtures",
+      "!docs/design/handoff",
+      "!**/*.md"
     ]
   },
   "formatter": {

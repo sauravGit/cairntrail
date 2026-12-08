@@ -1,0 +1,197 @@
+---
+// Project page, implemented from the Claude Design handoff in docs/design/handoff/Main.dc.html.
+import "../styles/tokens.css";
+import "../styles/landing.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const steps = [
+  ["01", "Register a project", "One root, explicitly. Same-named repos stay separate, and a folder of projects is never a project."],
+  ["02", "Agents publish", "Decisions with rationale, rejected approaches, failed commands and next steps, through MCP."],
+  ["03", "Refresh anywhere", "The other agent acquires everything since its last receipt, plus evidence from both transcripts."],
+  ["04", "Inspect it all", "A loopback monitor shows scope, coverage, evidence, receipts and what was returned to whom."],
+];
+const features = [
+  ["Decisions with rationale", "Why, not only what. A later decision can supersede an earlier one, and the handoff says so."],
+  ["Rejected approaches", "So the next agent does not spend an hour retrying what already failed."],
+  ["Failed commands", "The exact command and exit code, kept with the reason it failed."],
+  ["Stale-claim detection", "Items cite files by hash. When a file changes, conclusions that relied on it are flagged."],
+  ["Exact evidence", "Scoped search over sanitized Claude Code and Copilot Chat transcripts, never another project's."],
+  ["Receipts", "Every publish and acquire is recorded per consumer, so an open conversation knows what it missed."],
+];
+const installs = [
+  {
+    id: "macos",
+    label: "macOS installer",
+    code: `curl -fsSLO https://github.com/sauravGit/cairntrail/releases/latest/download/install.sh
+bash install.sh --project ~/code/my-app --dry-run   # see every change first
+bash install.sh --project ~/code/my-app`,
+    note: "Verifies checksums and build provenance, asks before editing Claude or VS Code configuration, backs up every file it touches.",
+  },
+  { id: "brew", label: "Homebrew", code: "brew install sauravGit/tap/cairntrail\ncairntrail project add ~/code/my-app", note: "Published with the first public release." },
+  { id: "npx", label: "npx", code: "npx cairntrail project add ~/code/my-app\nnpx cairntrail status", note: "Published with the first public release." },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cairntrail: leave a trail for the next agent</title>
+<meta name="description" content="Cross-agent continuity for Claude Code and GitHub Copilot Chat. Decisions, rejected approaches, failed commands and next steps carry over, scoped to one project, with receipts.">
+<meta property="og:title" content="Cairntrail">
+<meta property="og:description" content="Leave a trail for the next agent.">
+<meta property="og:image" content="https://sauravgit.github.io/cairntrail/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml">
+<link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`}>
+<script is:inline>
+  (() => {
+    const t = localStorage.getItem("ct-theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href={`${base}/`} aria-label="Cairntrail home">
+    <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 49.5C10 44.2 19.4 40.5 32 40.5S54 44.2 54 49.5 44.6 57 32 57 10 54.8 10 49.5Z" fill="#8A8073"/><path class="stone2" d="M16.5 33.8C16.5 29.4 23.4 26.2 32.4 26.2S48 29.4 48 33.8 41.3 40 32.2 40 16.5 38.2 16.5 33.8Z"/><path class="stone3" d="M23 19.6C23 15.8 27.3 13 32.6 13S42 15.8 42 19.6 37.8 25.6 32.4 25.6 23 23.4 23 19.6Z"/></svg>
+    <span>Cairn<span class="accent">trail</span></span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="#how">How it works</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#install">Install</a>
+    <a href={`${base}/docs/quick-start/`}>Docs</a>
+    <a href="https://github.com/sauravGit/cairntrail">GitHub</a>
+    <button type="button" id="theme" class="ghost" aria-label="Toggle light and dark theme">Theme</button>
+  </nav>
+</header>
+
+<main id="main">
+<section class="wrap hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Open source · macOS · MCP</p>
+    <h1>Leave a trail for the next agent.</h1>
+    <p class="lede">Switch between Claude Code and GitHub Copilot Chat without losing the thread. Decisions, rejected approaches, failed commands and next steps carry over, scoped to one project, with receipts.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Install in 60 seconds</a>
+      <a class="btn" href={`${base}/docs/how-it-works/`}>Read the docs</a>
+    </div>
+    <p class="fine">Apache-2.0 · local only · no telemetry · no daemon</p>
+  </div>
+  <figure class="demo" aria-label="Illustration of a handoff from Claude Code to Copilot Chat on a synthetic demo project">
+    <div class="demo-bar"><span>Demo: synthetic project</span><span>illustration</span></div>
+    <div class="demo-grid">
+      <div class="pane">
+        <p class="pane-title">Claude Code · terminal</p>
+<pre><span class="line l1">&gt; cairntrail_publish decision</span>
+<span class="line l2">  token bucket limiter</span>
+<span class="line l3">  why: bursty clients</span>
+<span class="line l4">&gt; cairntrail_publish rejected</span>
+<span class="line l5">  fixed window: edge spikes</span>
+<span class="line l6">&gt; cairntrail_publish failed_command</span>
+<span class="line l7">  pnpm test (exit 1)</span></pre>
+      </div>
+      <div class="pane alt">
+        <p class="pane-title">Copilot Chat · VS Code</p>
+<pre><span class="line r1">#cairntrail_refresh</span>
+<span class="line r2">receipt 7c1e… rev 0 -&gt; 3</span>
+<span class="line r3">Decision: token bucket</span>
+<span class="line r4">Rejected: fixed window</span>
+<span class="line r5">Failed: pnpm test (exit 1)</span>
+<span class="line r6">Next: add a jitter test</span></pre>
+      </div>
+    </div>
+    <figcaption class="sr">Claude Code publishes a decision, a rejected approach and a failed command. Copilot Chat refreshes and receives all three with a receipt.</figcaption>
+  </figure>
+</section>
+
+<section id="how" class="wrap section">
+  <h2>How it works</h2>
+  <p class="sub">Happens-before semantics: whatever one agent published, the next refresh is guaranteed to see.</p>
+  <ol class="grid four steps">
+    {steps.map(([n, t, b]) => (<li class="card"><p class="num">{n}</p><h3>{t}</h3><p>{b}</p></li>))}
+  </ol>
+</section>
+
+<section class="wrap section">
+  <h2>What carries over</h2>
+  <ul class="grid three features">
+    {features.map(([t, b]) => (<li class="tile"><h3>{t}</h3><p>{b}</p></li>))}
+  </ul>
+</section>
+
+<section id="privacy" class="wrap section">
+  <div class="trust">
+    <div>
+      <h2>Trust and privacy</h2>
+      <p>Cairntrail reads transcripts on your Mac and never uploads them. Context it returns to Claude or Copilot is sent by those tools to their model providers, under their terms.</p>
+      <a href={`${base}/docs/security/`}>Security and privacy model</a>
+    </div>
+    <ul>
+      <li>Explicit project registry. A folder of projects is never a project.</li>
+      <li>Mixed or ambiguous sessions are quarantined, never guessed.</li>
+      <li>Secrets redacted before indexing, and again in the UI, logs and handoffs.</li>
+      <li>Loopback monitor with CSRF, DNS-rebinding and origin checks.</li>
+      <li>Attested releases. Uninstall restores your configs byte for byte.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="install" class="wrap section">
+  <h2>Install</h2>
+  <div class="tabs" role="tablist" aria-label="Install method">
+    {installs.map((i, n) => (<button type="button" role="tab" id={`tab-${i.id}`} aria-controls={`panel-${i.id}`} aria-selected={n === 0 ? "true" : "false"} tabindex={n === 0 ? 0 : -1}>{i.label}</button>))}
+  </div>
+  {installs.map((i, n) => (
+    <div class="panel" role="tabpanel" id={`panel-${i.id}`} aria-labelledby={`tab-${i.id}`} hidden={n !== 0}>
+      <pre><code>{i.code}</code></pre>
+      <p class="fine">{i.note}</p>
+    </div>
+  ))}
+</section>
+
+<section id="docs" class="wrap section">
+  <div class="grid three">
+    <a class="card link" href={`${base}/docs/quick-start/`}><h3>Quick start</h3><span>Two agents, one project, five minutes.</span></a>
+    <a class="card link" href={`${base}/docs/spec/continuity-profile-v0-1/`}><h3>Continuity profile v0.1</h3><span>The JSON contracts, receipts and guarantees.</span></a>
+    <a class="card link" href={`${base}/docs/design-decisions/`}><h3>Design decisions</h3><span>Alternatives, tradeoffs and measured results.</span></a>
+  </div>
+</section>
+</main>
+<footer class="foot">Cairntrail is open source under Apache-2.0. Not affiliated with Anthropic, GitHub or Microsoft. Engine: <a href="https://github.com/vshulcz/deja-vu">deja-vu</a> (MIT).</footer>
+
+<script>
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("theme");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+  const label = () => { if (themeBtn) themeBtn.textContent = isDark() ? "Light theme" : "Dark theme"; };
+  label();
+  themeBtn?.addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    localStorage.setItem("ct-theme", root.dataset.theme);
+    localStorage.setItem("starlight-theme", root.dataset.theme);
+    label();
+  });
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const select = (t: HTMLButtonElement) => {
+    for (const x of tabs) {
+      const on = x === t;
+      x.setAttribute("aria-selected", String(on));
+      x.tabIndex = on ? 0 : -1;
+      const p = document.getElementById(x.getAttribute("aria-controls") ?? "");
+      if (p) p.hidden = !on;
+    }
+    t.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") select(tabs[(i + 1) % tabs.length] as HTMLButtonElement);
+      if (e.key === "ArrowLeft") select(tabs[(i - 1 + tabs.length) % tabs.length] as HTMLButtonElement);
+    });
+  });
+</script>
+</body>
+</html>
