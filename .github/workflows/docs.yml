@@ -38,10 +38,12 @@ jobs:
         run: node site/scripts/build-versions.mjs
       - name: Link check (internal and external)
         run: |
-          node e2e/serve-site.mjs 4329 &
+          node e2e/serve-site.mjs 4340 &
+          server=$!
           sleep 1
-          pnpm exec linkinator http://127.0.0.1:4329/cairntrail/ --recurse --verbosity error \
+          pnpm exec linkinator http://127.0.0.1:4340/cairntrail/ --recurse --verbosity error \
             --skip "github.com/sauravGit/cairntrail" --skip "sauravgit.github.io" --retry --timeout 20000
+          kill "$server"
       - name: Lighthouse (accessibility >= 0.95, best practices and SEO >= 0.9)
         run: |
           export CHROME_PATH="$(which google-chrome || which chromium)"

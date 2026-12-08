@@ -16,7 +16,8 @@
       "!**/*.astro",
       "!**/fixtures",
       "!docs/design/handoff",
-      "!**/*.md"
+      "!**/*.md",
+      "!**/tokens.css"
     ]
   },
   "formatter": {
