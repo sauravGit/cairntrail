@@ -7,6 +7,10 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Must equal the extension's minimum engine (^1.101.0); raising it drops support for
+      # older VS Code and is a deliberate decision, not a routine update.
+      - dependency-name: "@types/vscode"
     groups:
       dev-tooling:
         dependency-type: development
