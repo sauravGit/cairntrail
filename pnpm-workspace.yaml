@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - site
+
+# Packages allowed to run install scripts (pinned, reviewed).
+allowBuilds:
+  esbuild: true

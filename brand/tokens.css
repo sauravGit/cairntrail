@@ -1,0 +1,77 @@
+/* Generated from brand/tokens.json by brand/build-tokens.mjs. Do not edit. */
+:root {
+  --ct-font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ct-font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ct-radius-sm: 6px;
+  --ct-radius-md: 10px;
+  --ct-radius-lg: 16px;
+  --ct-space-1: 4px;
+  --ct-space-2: 8px;
+  --ct-space-3: 12px;
+  --ct-space-4: 16px;
+  --ct-space-6: 24px;
+  --ct-space-8: 32px;
+  --ct-space-12: 48px;
+  --ct-bg: #fbfaf8;
+  --ct-surface: #ffffff;
+  --ct-surface-2: #f3f0eb;
+  --ct-border: #e2dcd3;
+  --ct-text: #1f1b17;
+  --ct-text-muted: #5c544a;
+  --ct-accent: #1f6f5f;
+  --ct-accent-strong: #155447;
+  --ct-accent-soft: #e3f1ec;
+  --ct-stone-1: #8a8073;
+  --ct-stone-2: #5c544a;
+  --ct-stone-3: #2e2925;
+  --ct-warn: #9a4a06;
+  --ct-warn-soft: #fcefd9;
+  --ct-danger: #a61b1b;
+  --ct-danger-soft: #fbe4e4;
+  --ct-ok: #1f6f5f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ct-bg: #12100e;
+    --ct-surface: #1b1815;
+    --ct-surface-2: #24201c;
+    --ct-border: #3a342e;
+    --ct-text: #f2eee8;
+    --ct-text-muted: #b9b0a4;
+    --ct-accent: #5cc8b0;
+    --ct-accent-strong: #86dcc9;
+    --ct-accent-soft: #173a33;
+    --ct-stone-1: #b9b0a4;
+    --ct-stone-2: #8a8073;
+    --ct-stone-3: #e9e3da;
+    --ct-warn: #f5b451;
+    --ct-warn-soft: #3a2a12;
+    --ct-danger: #f38b8b;
+    --ct-danger-soft: #3b1717;
+    --ct-ok: #5cc8b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ct-bg: #12100e;
+  --ct-surface: #1b1815;
+  --ct-surface-2: #24201c;
+  --ct-border: #3a342e;
+  --ct-text: #f2eee8;
+  --ct-text-muted: #b9b0a4;
+  --ct-accent: #5cc8b0;
+  --ct-accent-strong: #86dcc9;
+  --ct-accent-soft: #173a33;
+  --ct-stone-1: #b9b0a4;
+  --ct-stone-2: #8a8073;
+  --ct-stone-3: #e9e3da;
+  --ct-warn: #f5b451;
+  --ct-warn-soft: #3a2a12;
+  --ct-danger: #f38b8b;
+  --ct-danger-soft: #3b1717;
+  --ct-ok: #5cc8b0;
+  color-scheme: dark;
+}

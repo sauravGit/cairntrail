@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="cairntrail-token" content="{{TOKEN}}">
+<title>Cairntrail monitor: {{PROJECT}}</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/static/logo.svg" alt="" width="28" height="28"><span>Cairn<b>trail</b> monitor</span></div>
+  <div class="top-actions">
+    <span id="freshness" class="pill" role="status" aria-live="polite">loading</span>
+    <button id="refresh" type="button">Refresh</button>
+    <button id="theme" type="button" aria-label="Toggle color theme">Theme</button>
+  </div>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-project">
+    <h2 id="h-project">Active project</h2>
+    <dl class="kv"><dt>Name</dt><dd id="p-name"></dd><dt>Root</dt><dd id="p-root" class="mono"></dd><dt>Project id</dt><dd id="p-id" class="mono"></dd><dt>Ledger</dt><dd id="p-ledger"></dd><dt>Indexed</dt><dd id="p-indexed"></dd></dl>
+  </section>
+  <section class="card" aria-labelledby="h-sources">
+    <h2 id="h-sources">Sources and coverage</h2>
+    <table><thead><tr><th scope="col">Source</th><th scope="col">Found</th><th scope="col">Admitted</th><th scope="col">Rejected</th><th scope="col">Quarantined</th><th scope="col">Reasons</th><th scope="col">Parser warnings</th></tr></thead><tbody id="coverage"></tbody></table>
+    <details><summary>Admitted and quarantined sessions</summary><table><thead><tr><th scope="col">Source</th><th scope="col">Session</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Warnings</th></tr></thead><tbody id="sessions"></tbody></table></details>
+  </section>
+  <section class="card wide" aria-labelledby="h-returned">
+    <h2 id="h-returned">Context returned to agents</h2>
+    <p class="muted">"Context returned" is what Cairntrail sent. "Agent used it" is shown separately, and only as indirect evidence.</p>
+    <div id="returned"></div>
+  </section>
+  <section class="card" aria-labelledby="h-consumers">
+    <h2 id="h-consumers">Consumer revisions</h2>
+    <table><thead><tr><th scope="col">Consumer</th><th scope="col">Acquired rev</th><th scope="col">At</th><th scope="col">Receipt</th></tr></thead><tbody id="consumers"></tbody></table>
+  </section>
+  <section class="card" aria-labelledby="h-items">
+    <h2 id="h-items">Ledger (decisions, rejected approaches, failed commands, next steps)</h2>
+    <ol id="items" class="items"></ol>
+  </section>
+  <section class="card wide" aria-labelledby="h-search">
+    <h2 id="h-search">Scoped search</h2>
+    <search><form id="search-form"><label for="q" class="sr">Search this project</label><input id="q" name="q" type="search" maxlength="500" placeholder="Search this project only" autocomplete="off"><button type="submit">Search</button></form></search>
+    <div id="search-results" aria-live="polite"></div>
+  </section>
+  <section class="card" aria-labelledby="h-timeline">
+    <h2 id="h-timeline">Timeline by agent</h2>
+    <ol id="timeline" class="timeline"></ol>
+  </section>
+  <section class="card" aria-labelledby="h-activity">
+    <h2 id="h-activity">Acquire and publish activity</h2>
+    <ol id="activity" class="timeline"></ol>
+  </section>
+</main>
+<footer class="foot">Loopback only. Transcript text is shown as plain text. <span id="version"></span></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

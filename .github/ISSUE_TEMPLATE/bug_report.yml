@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste real transcripts or secrets. Security issues go to the Security tab, not here."
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: Expected vs actual behavior }
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes: { label: Steps to reproduce, description: Use a synthetic project }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: Versions, description: "cairntrail version, macOS version and architecture, Claude Code and VS Code versions" }
+    validations: { required: true }
