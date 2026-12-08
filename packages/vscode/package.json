@@ -1,0 +1,109 @@
+{
+  "name": "cairntrail-vscode",
+  "displayName": "Cairntrail",
+  "description": "Leave a trail for the next agent: project-scoped continuity between Claude Code and GitHub Copilot Chat.",
+  "version": "0.1.0",
+  "publisher": "cairntrail",
+  "license": "Apache-2.0",
+  "private": true,
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sauravGit/cairntrail.git"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "keywords": [
+    "mcp",
+    "copilot",
+    "claude",
+    "handoff",
+    "continuity"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Cairntrail runs a local MCP server for the workspace; it is disabled in Restricted Mode."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "cairntrail.mcp",
+        "label": "Cairntrail (this project)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "cairntrail.refresh",
+        "title": "Refresh context",
+        "category": "Cairntrail"
+      },
+      {
+        "command": "cairntrail.openMonitor",
+        "title": "Open monitor",
+        "category": "Cairntrail"
+      },
+      {
+        "command": "cairntrail.copyRefreshPrompt",
+        "title": "Copy refresh prompt for Copilot Chat",
+        "category": "Cairntrail"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "cairntrail",
+          "title": "Cairntrail",
+          "icon": "media/mark.svg"
+        }
+      ]
+    },
+    "views": {
+      "cairntrail": [
+        {
+          "id": "cairntrail.status",
+          "name": "Scope and freshness"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Cairntrail",
+      "properties": {
+        "cairntrail.cliPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to the cairntrail CLI. Empty: use the one the installer placed on PATH (~/.local/bin/cairntrail)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:vscode": "node test/run.mjs",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.101.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "ovsx": "1.4.0"
+  }
+}

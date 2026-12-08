@@ -4,9 +4,17 @@ labels: [format-drift]
 body:
   - type: input
     id: client
-    attributes: { label: Client and version, description: "e.g. Claude Code 2.x, VS Code 1.150 with Copilot Chat 0.x" }
+    attributes:
+      {
+        label: Client and version,
+        description: "e.g. Claude Code 2.x, VS Code 1.150 with Copilot Chat 0.x",
+      }
     validations: { required: true }
   - type: textarea
     id: evidence
-    attributes: { label: Evidence, description: "Failing contract test output or a synthetic sample. Never a real transcript." }
+    attributes:
+      {
+        label: Evidence,
+        description: "Failing contract test output or a synthetic sample. Never a real transcript.",
+      }
     validations: { required: true }
