@@ -5,3 +5,5 @@ packages:
 # Packages allowed to run install scripts (pinned, reviewed).
 allowBuilds:
   esbuild: true
+  # Downloads a signing helper binary on install; only needed for Marketplace signing at release time.
+  "@vscode/vsce-sign": false

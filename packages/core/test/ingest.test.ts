@@ -2,12 +2,15 @@ import {
   appendFileSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { claudeCodeAdapter } from "../src/adapters/index.js";
+import { syncMirror } from "../src/mirror.js";
 import { projectDirs } from "../src/paths.js";
 import { runIngest, search, status } from "../src/service.js";
 import { appendClaude, claudeSession, copilotSession, register, sandbox } from "./helpers.js";
@@ -122,5 +125,38 @@ describe("ingestion", () => {
     appendClaude(f, "s1", b.root, "moved to beta");
     runIngest(a, { env: sb.env, roots: sb.roots });
     expect(search(a, "willmoveword", { env: sb.env }).transcriptHits).toHaveLength(0);
+  });
+
+  it("keeps sanitized evidence when the client deletes a transcript, within retention", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const f = claudeSession(sb, "s1", a.root, [{ role: "user", text: "retainedword" }]);
+    runIngest(a, { env: sb.env, roots: sb.roots });
+    rmSync(f);
+    const r = runIngest(a, { env: sb.env, roots: sb.roots });
+    expect(r.coverage.find((c) => c.adapter === "claude-code")).toMatchObject({
+      discovered: 0,
+      retained: 1,
+    });
+    expect(search(a, "retainedword", { env: sb.env }).transcriptHits).toHaveLength(1);
+  });
+
+  it("drops retained evidence after the retention period", () => {
+    const sb = sandbox();
+    const root = join(sb.base, "m");
+    const a = register(sb, "alpha/app");
+    const f = claudeSession(sb, "s1", a.root, [{ role: "user", text: "x" }]);
+    const file = claudeCodeAdapter.discover([sb.claudeRoot]);
+    syncMirror(root, file);
+    rmSync(f);
+    const t0 = Date.now();
+    expect(syncMirror(root, [], { now: t0 })).toMatchObject({ retained: 1, removed: 0 });
+    expect(syncMirror(root, [], { now: t0 + 10 * 86_400_000, retentionDays: 30 })).toMatchObject({
+      retained: 1,
+    });
+    expect(syncMirror(root, [], { now: t0 + 31 * 86_400_000, retentionDays: 30 })).toMatchObject({
+      retained: 0,
+      removed: 1,
+    });
   });
 });

@@ -27,6 +27,8 @@ export interface AdapterCoverage {
   admitted: number;
   rejected: number;
   quarantined: number;
+  /** Sessions whose transcript the client deleted; sanitized evidence kept within retention. */
+  retained: number;
   reasons: Partial<Record<AdmissionReason, number>>;
   warnings: number;
 }
@@ -85,6 +87,7 @@ export function ingest(
         admitted: 0,
         rejected: 0,
         quarantined: 0,
+        retained: 0,
         reasons: {},
         warnings: 0,
       };
@@ -109,7 +112,9 @@ export function ingest(
           });
         }
       }
-      removed += syncMirror(`${dirs.mirror}/${a.id}`, admitted).removed;
+      const m = syncMirror(`${dirs.mirror}/${a.id}`, admitted);
+      removed += m.removed;
+      cov.retained = m.retained;
       coverage.push(cov);
     }
     let engineSummary = "engine not run";

@@ -9,6 +9,8 @@ export interface MirrorResult {
   unchanged: number;
   removed: number;
   droppedLines: number;
+  /** Mirror files kept because their source was deleted by its client, within retention. */
+  retained: number;
 }
 
 interface Entry {
@@ -16,7 +18,13 @@ interface Entry {
   dest: string;
 }
 
-type Manifest = Record<string, { srcSize: number; srcMtimeMs: number; droppedLines: number }>;
+type Manifest = Record<
+  string,
+  { src?: string; srcSize: number; srcMtimeMs: number; droppedLines: number; goneSince?: number }
+>;
+
+/** Sanitized evidence of a transcript its client deleted (e.g. Claude Code cleanupPeriodDays) is kept this long. */
+export const DEFAULT_RETENTION_DAYS = 180;
 const MANIFEST = ".cairntrail-mirror.json";
 
 /**
@@ -31,8 +39,14 @@ const MANIFEST = ".cairntrail-mirror.json";
  * missed reach its index (caught by test/redaction.test.ts). Files that are no
  * longer admitted are removed from the mirror.
  */
-export function syncMirror(mirrorRoot: string, admitted: SourceFile[]): MirrorResult {
-  const res: MirrorResult = { written: 0, unchanged: 0, removed: 0, droppedLines: 0 };
+export function syncMirror(
+  mirrorRoot: string,
+  admitted: SourceFile[],
+  opts: { retentionDays?: number; now?: number } = {},
+): MirrorResult {
+  const res: MirrorResult = { written: 0, unchanged: 0, removed: 0, droppedLines: 0, retained: 0 };
+  const now = opts.now ?? Date.now();
+  const retentionMs = (opts.retentionDays ?? DEFAULT_RETENTION_DAYS) * 86_400_000;
   const manifestPath = join(mirrorRoot, MANIFEST);
   const manifest = readJson<Manifest>(manifestPath, {});
   const next: Manifest = {};
@@ -57,16 +71,33 @@ export function syncMirror(mirrorRoot: string, admitted: SourceFile[]): MirrorRe
       destExists = false;
     }
     if (prev && destExists && prev.srcSize === st.size && prev.srcMtimeMs === st.mtimeMs) {
-      next[dest] = prev;
+      next[dest] = { ...prev, src };
       res.unchanged++;
       continue;
     }
     const { text, dropped } = sanitize(readFileSync(src, "utf8"), src.endsWith(".jsonl"));
     ensureDir(dirname(dest));
     writeFileAtomic(dest, text);
-    next[dest] = { srcSize: st.size, srcMtimeMs: st.mtimeMs, droppedLines: dropped };
+    next[dest] = { src, srcSize: st.size, srcMtimeMs: st.mtimeMs, droppedLines: dropped };
     res.written++;
     res.droppedLines += dropped;
+  }
+  // A source that vanished (its client cleaned it up) keeps its sanitized evidence
+  // for the retention period. A source that still exists but is no longer admitted
+  // (scope changed) is removed at once.
+  for (const [dest, entry] of Object.entries(manifest)) {
+    if (dest in next || !entry.src) continue;
+    let srcExists = true;
+    try {
+      statSync(entry.src);
+    } catch {
+      srcExists = false;
+    }
+    const goneSince = entry.goneSince ?? now;
+    if (!srcExists && now - goneSince < retentionMs) {
+      next[dest] = { ...entry, goneSince };
+      res.retained++;
+    }
   }
   for (const existing of walkFiles(mirrorRoot)) {
     if (existing === manifestPath) continue;
