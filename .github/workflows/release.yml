@@ -152,7 +152,7 @@ jobs:
             f="${f#./}"
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
-          ls -1 *.sigstore.json
+          ls -1 ./*.sigstore.json
       - name: Homebrew formula
         run: node scripts/homebrew-formula.mjs "${TAG#v}" > release/cairntrail.rb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
