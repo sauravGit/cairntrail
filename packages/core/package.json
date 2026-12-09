@@ -1,6 +1,6 @@
 {
   "name": "@cairntrail/core",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Cairntrail continuity core: project policy, source adapters, receipts.",
   "license": "Apache-2.0",
   "type": "module",

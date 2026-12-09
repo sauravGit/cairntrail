@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0](https://github.com/sauravGit/cairntrail/compare/v0.1.2...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** add inspect and label handoff sections by source ([54afc65](https://github.com/sauravGit/cairntrail/commit/54afc658c165bdfdada30404881196fa30f4d266))
+
+
+### Bug Fixes
+
+* **core:** mirror only conversation records from Claude Code transcripts ([8b9c0b0](https://github.com/sauravGit/cairntrail/commit/8b9c0b03ef37eb8663f3a20a952dbb920b8504ac))
+* **core:** serialize stale lock breakers on an exclusive side file ([2bdcfe3](https://github.com/sauravGit/cairntrail/commit/2bdcfe30c3f85489195fcfc33889fc2d8e2ccafd))
+* **release:** make the Homebrew formula pass brew audit; add extension links ([0f32140](https://github.com/sauravGit/cairntrail/commit/0f321405da295d695cd4659b11b793bcac9f2f28))
+* resolve CodeQL file-system race and escaping warnings ([109c86b](https://github.com/sauravGit/cairntrail/commit/109c86b5978ce503abdf40de96fb194328eaa672))
+
 ## [0.1.2](https://github.com/sauravGit/cairntrail/compare/v0.1.1...v0.1.2) (2026-12-09)
 
 
