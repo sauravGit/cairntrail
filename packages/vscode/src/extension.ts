@@ -127,7 +127,7 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
         bin,
         ["mcp", "--consumer", "copilot-chat", "--project", project.root],
         {},
-        "0.2.0", // x-release-please-version
+        "0.2.1", // x-release-please-version
       ),
     ];
   };
