@@ -7,3 +7,11 @@ allowBuilds:
   esbuild: true
   # Downloads a signing helper binary on install; only needed for Marketplace signing at release time.
   "@vscode/vsce-sign": false
+
+# Patched versions of dev-only transitive dependencies (moderate advisories; nothing here ships).
+overrides:
+  "typed-rest-client>qs": "^6.17.1"
+  "@vscode/vsce>minimatch": "^11.0.10"
+  "@stryker-mutator/core>minimatch": "^11.0.10"
+  "linkinator>glob": "^14.0.8"
+  "rimraf>glob": "^14.0.8"
