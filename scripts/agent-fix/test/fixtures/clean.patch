@@ -1,0 +1,18 @@
+diff --git a/packages/core/src/mirror.ts b/packages/core/src/mirror.ts
+index 1111111..2222222 100644
+--- a/packages/core/src/mirror.ts
++++ b/packages/core/src/mirror.ts
+@@ -10,3 +10,4 @@ export function a() {
+   const x = 1;
+-  return x;
++  const y = x + 1;
++  return y;
+ }
+diff --git a/packages/core/test/mirror.test.ts b/packages/core/test/mirror.test.ts
+index 3333333..4444444 100644
+--- a/packages/core/test/mirror.test.ts
++++ b/packages/core/test/mirror.test.ts
+@@ -1,2 +1,3 @@
+ import { it } from "vitest";
++it("adds", () => {});
+ 
