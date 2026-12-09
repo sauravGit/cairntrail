@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - name: Build latest docs (fails on broken internal links)
         run: pnpm -C site build
@@ -46,7 +46,8 @@ jobs:
           kill "$server"
       - name: Lighthouse (accessibility >= 0.95, best practices and SEO >= 0.9)
         run: |
-          export CHROME_PATH="$(which google-chrome || which chromium)"
+          CHROME_PATH="$(which google-chrome || which chromium)"
+          export CHROME_PATH
           pnpm exec lhci autorun
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
