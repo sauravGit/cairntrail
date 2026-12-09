@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/sauravGit/cairntrail/compare/v0.1.0...v0.1.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **installer:** never replace the original backup on re-install ([a641d2d](https://github.com/sauravGit/cairntrail/commit/a641d2d83dfd935e50d6ab78034be96f943e86ef))
+
 ## [0.1.0](https://github.com/sauravGit/cairntrail/compare/v0.1.0...v0.1.0) (2026-12-08)
 
 
