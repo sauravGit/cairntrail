@@ -8,6 +8,7 @@ import {
   dataHome,
   Engine,
   ItemKind,
+  inspect,
   loadRegistry,
   type ProjectRecord,
   projectDirs,
@@ -45,6 +46,8 @@ Continuity (project = --project <path> or the current directory)
           [--file F]... [--evidence E]... [--supersedes REV]
   search <query> [--json]         search this project only (no fallback to others)
   status [--json]                 coverage, freshness, ledger head, consumer revisions
+  inspect [--consumer ID] [--json] what each agent saved or said, last refreshes, and the exact
+                                  context each consumer was given (--consumer prints it in full)
   sources [--json]                where each adapter looks for transcripts
 
 Delivery
@@ -244,6 +247,51 @@ export async function main(argv: string[]): Promise<number> {
         for (const c of Object.values(s.consumers))
           out(`  consumer ${c.consumer}: acquired rev ${c.acquiredRev} at ${c.acquiredAt}`);
       }
+      return 0;
+    }
+    case "inspect": {
+      const p = projectFrom(values.project);
+      const i = inspect(p);
+      if (values.json) {
+        out(JSON.stringify(i, null, 2));
+        return 0;
+      }
+      out(`Active project: ${p.name}  ${p.root}  (id ${p.id})`);
+      out(
+        `Ledger head: rev ${i.ledgerHead}   Index: ${i.freshness.indexedAt ?? "never"}${i.freshness.stale ? ` (stale: ${i.freshness.changedSinceIndex} changed)` : ""}`,
+      );
+      out("");
+      out("Records (oldest first)");
+      if (!i.records.length) out("  none yet");
+      for (const r of i.records)
+        out(
+          `  ${r.at.slice(0, 19).replace("T", " ")}  ${r.record.padEnd(19)}  ${r.agent.padEnd(12)}  ${r.ref.padEnd(22)}  ${r.state.padEnd(10)}  ${r.text.slice(0, 160)}`,
+        );
+      out("");
+      out("Last refresh per consumer (what each was given)");
+      if (!i.returned.length) out("  no consumer has refreshed yet");
+      for (const h of i.returned) {
+        const kinds = [
+          h.handoff.includes("[saved checkpoint]") ? "saved checkpoints" : "",
+          h.handoff.includes("[transcript evidence]") ? "transcript evidence" : "",
+        ].filter(Boolean);
+        out(
+          `  ${h.consumer.padEnd(12)}  at ${h.returnedAt.slice(0, 19).replace("T", " ")}  rev ${h.receipt.fromRev} -> ${h.receipt.toRev}  receipt ${h.receipt.id}  contained: ${kinds.join(" + ") || "nothing"}  (${h.handoff.length} chars)`,
+        );
+      }
+      if (values.consumer) {
+        const h = i.returned.find((x) => x.consumer === values.consumer);
+        out("");
+        out(
+          h
+            ? `---- exact context returned to ${h.consumer} at ${h.returnedAt} ----\n${h.handoff}\n---- end ----`
+            : `${values.consumer} has not refreshed this project yet.`,
+        );
+      }
+      out("");
+      out(
+        "Returned is not the same as used: whether the agent acted on it shows only in its reply.",
+      );
       return 0;
     }
     case "mcp": {
