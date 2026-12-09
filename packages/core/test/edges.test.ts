@@ -1,4 +1,5 @@
-import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { copilotChatAdapter } from "../src/adapters/index.js";
@@ -18,6 +19,51 @@ describe("edge cases", () => {
     const old = new Date(Date.now() - 120_000);
     utimesSync(lock, old, old);
     expect(withLock(lock, () => 7)).toBe(7);
+  });
+
+  it("withLock keeps mutual exclusion when several processes break the same stale lock", async () => {
+    const sb = sandbox();
+    const lock = join(sb.base, "z.lock");
+    const counter = join(sb.base, "count");
+    writeFileSync(lock, "999999"); // stale: dead holder
+    writeFileSync(counter, "0");
+    const script = `
+      import { readFileSync, writeFileSync } from "node:fs";
+      import { withLock } from ${JSON.stringify(new URL("../dist/fsutil.js", import.meta.url).pathname)};
+      const [lock, counter] = process.argv.slice(2);
+      for (let i = 0; i < 20; i++) {
+        withLock(lock, () => {
+          const n = Number(readFileSync(counter, "utf8"));
+          writeFileSync(counter, String(n + 1));
+        });
+      }
+    `;
+    const file = join(sb.base, "locker.mts");
+    writeFileSync(file, script);
+    const run = () =>
+      new Promise<void>((resolve, reject) => {
+        const child = spawn(process.execPath, [file, lock, counter], {
+          stdio: ["ignore", "ignore", "pipe"],
+        });
+        let err = "";
+        child.stderr.on("data", (d) => {
+          err += d;
+        });
+        child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(err))));
+      });
+    await Promise.all([run(), run(), run(), run()]);
+    expect(readFileSync(counter, "utf8")).toBe("80");
+  });
+
+  it("withLock never removes a lock that replaced its own", () => {
+    const sb = sandbox();
+    const lock = join(sb.base, "y.lock");
+    withLock(lock, () => {
+      // Another process judged this lock stale and took over while fn was running.
+      writeFileSync(lock, "424242:other");
+    });
+    expect(readFileSync(lock, "utf8")).toBe("424242:other");
+    expect(readdirSync(sb.base).filter((n) => n.includes(".stale-"))).toEqual([]);
   });
 
   it("engine errors are explicit", () => {
