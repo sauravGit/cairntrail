@@ -15,6 +15,14 @@ on:
       tag:
         type: string
         required: true
+  # Rebuilds an existing tag with the workflow from the branch it is dispatched on. The
+  # source is still checked out at the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, for example v0.1.0
+        type: string
+        required: true
 
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
@@ -58,8 +66,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm build
-      - run: pnpm test
+      # Package first: the installer tests install this tarball, and only the native
+      # engine has been fetched with a token for its provenance check.
       - run: node scripts/package-release.mjs --arch ${{ matrix.arch }}
+      - run: pnpm test
       - name: Smoke test the packaged CLI on this architecture
         run: |
           mkdir -p "$RUNNER_TEMP/x" && tar -xzf release/cairntrail-*-darwin-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP/x"

@@ -88,7 +88,8 @@ function uninstall(b: Box, ...args: string[]) {
 describe("installer (macOS)", () => {
   beforeAll(() => {
     if (!existsSync(join(release, "checksums.txt"))) {
-      execFileSync(process.execPath, [join(repo, "scripts/package-release.mjs")], {
+      const arch = process.arch === "arm64" ? "arm64" : "amd64";
+      execFileSync(process.execPath, [join(repo, "scripts/package-release.mjs"), "--arch", arch], {
         stdio: "inherit",
       });
     }
