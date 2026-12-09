@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readActivity } from "../src/activity.js";
+import { sanitize } from "../src/mirror.js";
 import { projectDirs } from "../src/paths.js";
 import { redact, redactDeep } from "../src/redact.js";
 import { publishItem, refresh, runIngest, search } from "../src/service.js";
@@ -85,5 +86,68 @@ describe("redaction", () => {
       for (const o of [...outputs, ...derived]) expect(o).not.toContain(secret);
     }
     expect(search(a, "redactionmarker", { env: sb.env }).transcriptHits.length).toBe(2);
+  });
+});
+
+describe("mirror keeps conversation only", () => {
+  it("drops Claude Code client records (account, organization, system prompt, request shapes)", () => {
+    const lines = [
+      {
+        type: "attachment",
+        attachment: { type: "session_context", context: { userEmail: "someone@example.com" } },
+      },
+      {
+        type: "attachment",
+        attachment: { type: "credential_org", organizationUuid: "11111111-2222" },
+      },
+      {
+        type: "attachment",
+        attachment: { type: "prompt_snapshot", systemPrompt: ["SYSTEM PROMPT TEXT"] },
+      },
+      { type: "api-request-blob", text: "system reminder blob" },
+      { type: "system", subtype: "stop_hook_summary" },
+      { type: "user", sessionId: "s", cwd: "/p", message: { role: "user", content: "keep me" } },
+      {
+        type: "assistant",
+        sessionId: "s",
+        message: { role: "assistant", content: [{ type: "text", text: "and me" }] },
+      },
+      { type: "summary", summary: "a summary" },
+      { kind: 2, k: ["requests"], v: [{ message: { text: "copilot line" } }] },
+    ];
+    const raw = `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`;
+    const { text, dropped } = sanitize(raw, true, { claudeConversationOnly: true });
+    expect(dropped).toBe(0);
+    for (const gone of [
+      "someone@example.com",
+      "11111111-2222",
+      "SYSTEM PROMPT TEXT",
+      "system reminder blob",
+      "stop_hook_summary",
+    ])
+      expect(text).not.toContain(gone);
+    for (const kept of ["keep me", "and me", "a summary", "copilot line"])
+      expect(text).toContain(kept);
+    // Copilot Chat agent transcripts use string types too; they are never filtered.
+    const copilot = `${JSON.stringify({ type: "user.message", data: { content: "copilot agent" } })}\n`;
+    expect(sanitize(copilot, true).text).toContain("copilot agent");
+  });
+
+  it("ingest drops client records from a real-shaped Claude Code transcript before mirroring", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const file = claudeSession(sb, "c1", a.root, [{ role: "user", text: "conversation text" }]);
+    appendFileSync(
+      file,
+      `${JSON.stringify({ type: "attachment", sessionId: "c1", cwd: a.root, attachment: { type: "session_context", context: { userEmail: "owner@example.com" } } })}\n`,
+    );
+    runIngest(a, { env: sb.env, roots: sb.roots, engine: null });
+    const mirror = projectDirs(a.id, sb.env).mirror;
+    const all = readdirSync(mirror, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile())
+      .map((e) => readFileSync(join(e.parentPath, e.name), "utf8"))
+      .join("\n");
+    expect(all).toContain("conversation text");
+    expect(all).not.toContain("owner@example.com");
   });
 });
