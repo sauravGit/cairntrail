@@ -8,7 +8,7 @@
 // Candidates: Handoff-CLI (checkpoints), deja-vu (transcript recall) and the current
 // Cairntrail stack (deja-vu behind a registry, admission, sanitized mirror and ledger).
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { arch } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,9 +92,7 @@ function filesContaining(dir, token) {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       const p = join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.isFile() && statSync(p).size < 64 * 1024 * 1024) {
-        if (readFileSync(p).includes(token)) hits.push(p.slice(dir.length + 1));
-      }
+      else if (e.isFile() && readFileSync(p).includes(token)) hits.push(p.slice(dir.length + 1));
     }
   };
   if (existsSync(dir)) walk(dir);

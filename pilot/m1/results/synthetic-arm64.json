@@ -5,7 +5,7 @@
     "deja": "deja 0.25.4",
     "handoff": "handoff 0.3.3",
     "cairntrail": "cairntrail 0.1.2",
-    "at": "2026-12-09T04:22:06.688Z"
+    "at": "2026-12-09T04:37:47.152Z"
   },
   "rows": [
     {
@@ -183,7 +183,7 @@
       "scenario": "S3 open receiver refresh",
       "direction": "cccp",
       "expected": "new fact returned on refresh",
-      "observed": "before: false; recall without explicit index: true; after deja index: true",
+      "observed": "before: false; recall without explicit index: false; after deja index: true",
       "pass": true,
       "evidence": "MCP recall before and after indexing",
       "limitation": "no receipt of what this conversation already saw; 'receiver reported it' is a live result"
@@ -285,7 +285,7 @@
       "expected": "decision, reason, rejected, next recovered",
       "observed": "4/4 recovered via refresh (decision,reason,rejected,next)",
       "pass": true,
-      "evidence": "saved checkpoint (typed ledger items); Receipt: 0a966015-c5c5-4501-aec2-291c948ed199",
+      "evidence": "saved checkpoint (typed ledger items); Receipt: 72c872d4-4cb8-4723-b45c-434779690173",
       "limitation": ""
     },
     {
@@ -315,7 +315,7 @@
       "expected": "new fact returned on refresh; earlier facts still reachable",
       "observed": "returned: true; flagged as new for this receiver: true; S1 facts still present: true",
       "pass": true,
-      "evidence": "Receipt: b1611ff4-a751-47db-9791-ef1d16a7b799 (consumer copilot-chat, ledger rev 3 -> 4)",
+      "evidence": "Receipt: 5c398ee0-422b-47e0-bf18-0edfdea9f038 (consumer copilot-chat, ledger rev 3 -> 4)",
       "limitation": "'receiver reported it' is a live result"
     },
     {
@@ -325,7 +325,7 @@
       "expected": "decision, reason, rejected, next recovered",
       "observed": "4/4 recovered via refresh (decision,reason,rejected,next)",
       "pass": true,
-      "evidence": "saved checkpoint (typed ledger items); Receipt: e02cc0b7-2725-4fa5-82ab-a86d6ad6efd4",
+      "evidence": "saved checkpoint (typed ledger items); Receipt: 49481b77-936e-4290-aa9e-79279dfd837f",
       "limitation": ""
     },
     {
@@ -355,7 +355,7 @@
       "expected": "new fact returned on refresh; earlier facts still reachable",
       "observed": "returned: true; flagged as new for this receiver: true; S1 facts still present: true",
       "pass": true,
-      "evidence": "Receipt: a9ab37c8-81f8-449a-b922-dc42279a0d75 (consumer claude-code, ledger rev 7 -> 8)",
+      "evidence": "Receipt: a8bb2efe-e8a5-4a6b-aaad-55a210f7c1d1 (consumer claude-code, ledger rev 7 -> 8)",
       "limitation": "'receiver reported it' is a live result"
     },
     {

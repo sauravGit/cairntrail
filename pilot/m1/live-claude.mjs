@@ -16,7 +16,6 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs";
 import { arch, homedir } from "node:os";
@@ -507,9 +506,7 @@ function cairntrailLive() {
     const walk = (d) =>
       readdirSync(d, { withFileTypes: true }).some((e) => {
         const p = join(d, e.name);
-        return e.isDirectory()
-          ? walk(p)
-          : e.isFile() && statSync(p).size < 5e7 && readFileSync(p).includes(tok);
+        return e.isDirectory() ? walk(p) : e.isFile() && readFileSync(p).includes(tok);
       });
     return walk(cairnEnv.CAIRNTRAIL_HOME);
   });
