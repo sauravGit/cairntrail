@@ -211,6 +211,13 @@ describe("installer (macOS)", () => {
     );
     const entry = manifest.modified.find((e: { path: string }) => e.path === mcp);
     expect(entry.before).toBe(origSha);
+    // A re-install (even within the same second) must not take a second backup or replace
+    // the original one with the already-modified file.
+    expect(sha(entry.backup)).toBe(origSha);
+    const backups = readdirSync(join(b.home, ".local/share/cairntrail-install/backups")).filter(
+      (n) => n.includes("-.mcp.json"),
+    );
+    expect(backups).toHaveLength(1);
 
     const dry = uninstall(b, "--dry-run");
     expect(dry.stdout).toMatch(/would restore/);

@@ -181,10 +181,15 @@ else if (kind === "created") {
 fs.writeFileSync(m, JSON.stringify(doc, null, 2) + "\n");
 NODE
 }
-backup_then() { # backup_then path -> prints backup path if file existed
+recorded() { # recorded path -> succeeds if the manifest already tracks path
+  node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit([...d.created,...d.modified].some((e)=>e.path===process.argv[2])?0:1)' "$MANIFEST" "$1"
+}
+backup_then() { # backup_then path -> prints "backup sha" if path existed and is not yet tracked
   local p="$1"
-  if [ -f "$p" ]; then
-    local b="$STATE_DIR/backups/$(date +%Y%m%dT%H%M%S)-$(printf '%s' "$p" | shasum -a 256 | cut -c1-12)-$(basename "$p")"
+  # A re-install must never replace the original backup with an already-modified file.
+  if [ -f "$p" ] && ! recorded "$p"; then
+    local b
+    b="$(mktemp "$STATE_DIR/backups/$(date +%Y%m%dT%H%M%S)-$(printf '%s' "$p" | shasum -a 256 | cut -c1-12)-$(basename "$p").XXXXXX")"
     cp -p "$p" "$b"; chmod 600 "$b"; printf '%s %s' "$b" "$(sha "$p")"
   fi
 }
