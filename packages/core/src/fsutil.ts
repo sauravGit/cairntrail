@@ -3,7 +3,6 @@ import {
   closeSync,
   existsSync,
   fsyncSync,
-  linkSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -110,20 +109,33 @@ export function withLock<T>(lockPath: string, fn: () => T, timeoutMs = 10_000): 
 /**
  * Breaks a stale lock without deleting a fresh one. Two waiters can both judge the same
  * lock stale; a plain delete would let the second remove the lock the first just took.
- * Renaming is atomic, so the lock is moved aside first and deleted only if it is the one
- * that was judged stale. Otherwise it is linked back (link never overwrites).
+ * Breakers therefore serialize on a second O_EXCL file and delete the lock only if it
+ * still holds exactly what was judged stale. A live lock is never moved or deleted.
  */
 function breakStaleLock(lockPath: string, seen: string, token: string): void {
-  const aside = `${lockPath}.stale-${token.replace(":", "-")}`;
-  renameSync(lockPath, aside);
-  if (readFileSync(aside, "utf8") !== seen) {
+  const breaker = `${lockPath}.break`;
+  let fd: number;
+  try {
+    fd = openSync(breaker, "wx", 0o600);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    // A breaker that died mid-break leaves its file behind; it only ever lives for a moment.
     try {
-      linkSync(aside, lockPath);
+      if (Date.now() - statSync(breaker).mtimeMs > 5_000) rmSync(breaker, { force: true });
     } catch {
-      // A newer lock exists already; it wins.
+      // Gone already.
     }
+    return;
   }
-  rmSync(aside, { force: true });
+  try {
+    writeSync(fd, token);
+    if (readFileSync(lockPath, "utf8") === seen) rmSync(lockPath, { force: true });
+  } catch {
+    // The lock vanished meanwhile; nothing to break.
+  } finally {
+    closeSync(fd);
+    rmSync(breaker, { force: true });
+  }
 }
 
 export function writeJsonAtomic(path: string, value: unknown): void {
