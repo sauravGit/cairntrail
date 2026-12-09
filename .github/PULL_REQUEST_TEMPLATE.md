@@ -1,6 +1,17 @@
 ## What and why
 
-<!-- What does this change and why? Link the issue: Fixes #123 -->
+<!-- What does this change and why? -->
+
+Fixes #
+
+## Metadata
+
+Set in the sidebar before requesting review:
+
+- [ ] Linked issue above (fills Development) and the issue has one severity label: `severity: major`, `severity: medium` or `severity: minor`
+- [ ] Type labels (`bug`, `enhancement`, `documentation`, `accessibility`) and the issue's severity label on this PR
+- [ ] Milestone
+- [ ] Assignee
 
 ## Validation
 

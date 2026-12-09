@@ -5,6 +5,13 @@ body:
   - type: markdown
     attributes:
       value: "Do not paste real transcripts or secrets. Security issues go to the Security tab, not here."
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "A maintainer sets the matching severity label. Major breaks core behavior, data safety or privacy, or blocks a release; medium is wrong behavior with a workaround; minor is cosmetic or docs."
+      options: [Major, Medium, Minor]
+    validations: { required: true }
   - type: textarea
     id: what
     attributes: { label: What happened, description: Expected vs actual behavior }
