@@ -17,7 +17,8 @@
       "!**/fixtures",
       "!docs/design/handoff",
       "!**/*.md",
-      "!**/tokens.css"
+      "!**/tokens.css",
+      "!.release-please-manifest.json"
     ]
   },
   "formatter": {
