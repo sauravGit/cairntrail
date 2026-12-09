@@ -168,3 +168,45 @@ describe("decision", () => {
     expect(findings).toHaveLength(2);
   });
 });
+
+import { sanitizeAnswers } from "../decision.mjs";
+import { findSecrets } from "../policy.mjs";
+
+describe("answers and secret scan", () => {
+  it("keeps only id-keyed answers to open findings, capped, and drops everything else", () => {
+    const prior = [finding({ id: "F1" }), finding({ id: "F2", status: "resolved" })];
+    const raw = JSON.stringify([
+      {
+        id: "F1",
+        kind: "disputed",
+        evidence: "x".repeat(5000),
+        reasoning: "hidden chain of thought",
+      },
+      { id: "F2", kind: "changed", evidence: "already resolved" },
+      { id: "F9", kind: "changed", evidence: "unknown id" },
+      { id: "F1", kind: "changed", evidence: "duplicate" },
+      { id: "F1", kind: "other", evidence: "bad kind" },
+      "junk",
+    ]);
+    const out = sanitizeAnswers(raw, prior);
+    expect(out).toEqual([{ id: "F1", kind: "disputed", evidence: "x".repeat(1500) }]);
+    expect(sanitizeAnswers("not json", prior)).toEqual([]);
+    expect(sanitizeAnswers('{"a":1}', prior)).toEqual([]);
+  });
+
+  it("flags secret-looking values only on added lines", () => {
+    const patch = [
+      "diff --git a/a.ts b/a.ts",
+      "--- a/a.ts",
+      "+++ b/a.ts",
+      "@@ -1,1 +1,2 @@",
+      '-const old = "sk-ant-abcdefghijklmnop";',
+      '+const key = "AIzaSyA1234567890abcdefghijklmnop";',
+      "",
+    ].join("\n");
+    const hits = findSecrets(patch);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({ kind: "secret", path: "a.ts" });
+    expect(findSecrets("+++ b/x\n+const ok = 1;\n")).toEqual([]);
+  });
+});

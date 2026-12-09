@@ -7,12 +7,12 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
-import { decide } from "./decision.mjs";
+import { decide, sanitizeAnswers } from "./decision.mjs";
 import { evaluateGate } from "./gate.mjs";
 import { buildLedger, renderComment, renderPrBody } from "./ledger.mjs";
 import { afterRound } from "./orchestrate.mjs";
 import { analyzePatch } from "./patch.mjs";
-import { evaluatePolicy } from "./policy.mjs";
+import { evaluatePolicy, findSecrets } from "./policy.mjs";
 import { fixerPrompt, newNonce, reviewerPrompt } from "./prompts.mjs";
 
 const { positionals, values: v } = parseArgs({
@@ -100,6 +100,8 @@ const commands = {
     const text = readText(v.patch);
     const analysis = analyzePatch(text);
     const result = evaluatePolicy(analysis, config);
+    result.violations.push(...findSecrets(text));
+    result.ok = result.violations.length === 0;
     const summary = {
       ok: result.ok,
       violations: result.violations,
@@ -145,6 +147,41 @@ const commands = {
       });
     } else throw new Error("prompt needs fixer or reviewer");
     writeFileSync(v.out, text);
+  },
+
+  /** Reduces the Fixer's rationale file to the id-keyed answers the Reviewer may see. */
+  answers() {
+    const answers = sanitizeAnswers(readText(v.in), readJson(v.prior, []));
+    output("answer_count", answers.length);
+    writeFileSync(v.out, `${JSON.stringify(answers, null, 2)}\n`);
+  },
+
+  /** One round's record for the ledger, from the files the jobs produced. */
+  "round-record"() {
+    const policy = readJson(v.policy, {});
+    const decision = readJson(v.decision, { findings: [] });
+    const verify = readJson(v.verify, { passed: false, checks: {} });
+    const exec = readJson(v.in, null);
+    const result = Array.isArray(exec) ? exec.findLast((m) => m?.type === "result") : null;
+    const status =
+      v["reviewer-ran"] !== "true"
+        ? "not_run"
+        : decision.outcome === "approve"
+          ? "approved"
+          : decision.outcome === "invalid"
+            ? "invalid"
+            : "changes_requested";
+    emit({
+      round: Number(v.round),
+      head_sha: v.head || null,
+      patch_sha256: policy.patch_sha256 ?? null,
+      changed_files: policy.changed_files ?? 0,
+      changed_lines: policy.changed_lines ?? 0,
+      verify: { passed: verify.passed === true, checks: verify.checks ?? {} },
+      review_status: status,
+      findings: decision.findings ?? [],
+      cost_estimate_usd: typeof result?.total_cost_usd === "number" ? result.total_cost_usd : null,
+    });
   },
 
   decide() {

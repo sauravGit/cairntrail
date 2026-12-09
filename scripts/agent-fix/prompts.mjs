@@ -57,7 +57,7 @@ export function fixerPrompt({
     `- Never edit anything under .github/, release or lock files, SECURITY.md, or: ${config.protected_paths.join(", ")}. A patch that does is discarded.`,
     "- Add or update a test that fails before the fix and passes after, using synthetic fixtures only.",
     "- Run the project's lint, typecheck and tests. Do not commit, push, open pull requests or comment.",
-    `- When finished, write a short rationale (what you changed and why, and one line per review finding below) to ${rationalePath}. It lives outside the repository.`,
+    `- When finished, write ${rationalePath} (outside the repository): a JSON array with one object per open review finding below, {"id":"F1","kind":"changed"|"disputed","evidence":"<what you changed, or concrete evidence the finding is wrong>"}. Write [] when there are no findings. Write nothing else there.`,
     "",
     fence("ISSUE", `#${issue.number}: ${issue.title}\n\n${issue.body}`, nonce, MAX_ISSUE_CHARS),
   ];

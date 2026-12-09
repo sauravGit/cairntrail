@@ -1,3 +1,5 @@
+import { SECRET_PATTERNS } from "./ledger.mjs";
+
 // Path and size policy for a proposed patch. The built-in floor always applies; the config can
 // only add to it. Matching is case-insensitive because the repository is developed on macOS.
 
@@ -83,4 +85,29 @@ export function evaluatePolicy(analysis, config) {
     }
   }
   return { ok: violations.length === 0, violations };
+}
+
+const GENERIC_SECRET =
+  /\b(?:api[_-]?key|secret|token|password)\b["']?\s*[:=]\s*["'][A-Za-z0-9_\-+/=]{20,}["']/i;
+
+/** Secret-looking strings on the lines a patch adds. Returns violations. */
+export function findSecrets(patchText) {
+  const hits = [];
+  let file = "";
+  for (const line of patchText.split("\n")) {
+    if (line.startsWith("+++ ")) file = line.slice(4).replace(/^b\//, "");
+    else if (line.startsWith("+") && !line.startsWith("+++")) {
+      const text = line.slice(1);
+      if (
+        SECRET_PATTERNS.some((re) => new RegExp(re.source, re.flags.replace("g", "")).test(text)) ||
+        GENERIC_SECRET.test(text)
+      )
+        hits.push({
+          kind: "secret",
+          path: file,
+          detail: `a secret-looking value is added in ${file}`,
+        });
+    }
+  }
+  return hits;
 }
