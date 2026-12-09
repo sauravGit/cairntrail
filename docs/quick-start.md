@@ -69,9 +69,9 @@ cairntrail monitor     # opens a loopback web UI with a one-time token
 <!-- x-release-please-start-version -->
 
 ```sh
-bash ~/.local/lib/cairntrail/0.1.1/uninstall.sh --dry-run   # what it would restore
-bash ~/.local/lib/cairntrail/0.1.1/uninstall.sh             # restore configs byte for byte
-bash ~/.local/lib/cairntrail/0.1.1/uninstall.sh --purge     # also delete derived data
+bash ~/.local/lib/cairntrail/0.1.2/uninstall.sh --dry-run   # what it would restore
+bash ~/.local/lib/cairntrail/0.1.2/uninstall.sh             # restore configs byte for byte
+bash ~/.local/lib/cairntrail/0.1.2/uninstall.sh --purge     # also delete derived data
 ```
 
 <!-- x-release-please-end -->

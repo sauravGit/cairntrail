@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/sauravGit/cairntrail/compare/v0.1.1...v0.1.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **core:** break stale locks without deleting a fresh one ([01d9922](https://github.com/sauravGit/cairntrail/commit/01d992240e8779caaf6ba4ef28d156299c9d3024))
+* **docs:** link versioned docs absolutely and build them with current tooling ([7f262c0](https://github.com/sauravGit/cairntrail/commit/7f262c0b72d6bf90569ba1275358a0ece2ad9f13))
+
 ## [0.1.1](https://github.com/sauravGit/cairntrail/compare/v0.1.0...v0.1.1) (2026-12-09)
 
 
