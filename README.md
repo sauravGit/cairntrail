@@ -132,6 +132,14 @@ Built on [deja-vu](https://github.com/vshulcz/deja-vu) (MIT) as its transcript e
 notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Anthropic, GitHub
 or Microsoft.
 
+### Self-fixing issues (optional, maintainers)
+
+A maintainer can label a small issue `minor`. A Claude Fixer proposes a patch, a Gemini
+Reviewer from a different model family reviews the exact commit with fresh context, and only an
+approved commit becomes a pull request that a person reviews and merges. Off until you add API
+keys and a GitHub App; see [the agent-fix docs](docs/contributing/agent-fix.md) and the
+[setup checklist](docs/contributing/agent-fix-setup.md).
+
 ## Star history
 
 <a href="https://star-history.com/#sauravGit/cairntrail&Date">
