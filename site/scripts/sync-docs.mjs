@@ -14,7 +14,8 @@ cpSync(src, dest, {
   filter: (p) => !p.includes(`${join("design", "handoff")}`) && !p.endsWith(".json"),
 });
 
-// Versions page: one link per release tag, built by build-versions.mjs.
+// Versions page: one link per release tag, built by build-versions.mjs. The links are absolute
+// because those builds are separate sites that the link validator cannot see.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -31,7 +32,9 @@ writeFileSync(
   `---\ntitle: Versions\ndescription: Documentation for each release.\n---\n\n` +
     `You are reading the docs for the latest version.\n\n` +
     (tags.length
-      ? tags.map((t) => `- [${t}](/cairntrail/${t}/docs/quick-start/)`).join("\n")
+      ? tags
+          .map((t) => `- [${t}](https://sauravgit.github.io/cairntrail/${t}/docs/quick-start/)`)
+          .join("\n")
       : "No release has been published yet. Each release's docs will be listed here.") +
     "\n",
 );
