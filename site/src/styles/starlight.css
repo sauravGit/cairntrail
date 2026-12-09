@@ -30,3 +30,15 @@
   --sl-color-gray-6: #24201c;
   --sl-color-black: #12100e;
 }
+
+/* Diagram edge labels: mermaid picks its own label colors, which fall below WCAG AA
+   contrast in the dark theme. Use the page's own text and background colors. */
+.mermaid .labelBkg {
+  background-color: var(--sl-color-bg) !important;
+}
+.mermaid .edgeLabel,
+.mermaid .edgeLabel p,
+.mermaid .edgeLabel span {
+  color: var(--sl-color-text) !important;
+  background-color: transparent !important;
+}
