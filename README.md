@@ -39,8 +39,12 @@ Then, in Claude Code: _"Publish a Cairntrail decision: use a token bucket, becau
 In VS Code, run **Cairntrail: Refresh context**. Copilot Chat gets the decision, its rationale and
 everything else since its last refresh, with a receipt.
 
+<!-- x-release-please-start-version -->
+
 Requires Node.js 26+, macOS 15+ (Apple Silicon or Intel). Uninstall restores your configs byte
 for byte: `bash ~/.local/lib/cairntrail/0.1.0/uninstall.sh`.
+
+<!-- x-release-please-end -->
 
 ## Why Cairntrail
 

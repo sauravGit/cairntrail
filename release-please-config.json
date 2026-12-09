@@ -29,7 +29,9 @@
         },
         "packages/cli/src/version.ts",
         "packages/vscode/src/extension.ts",
-        "installer/install.sh"
+        "installer/install.sh",
+        "README.md",
+        "docs/quick-start.md"
       ],
       "draft": true,
       "force-tag-creation": true

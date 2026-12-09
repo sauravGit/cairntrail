@@ -66,11 +66,15 @@ cairntrail monitor     # opens a loopback web UI with a one-time token
 
 ## Uninstall
 
+<!-- x-release-please-start-version -->
+
 ```sh
 bash ~/.local/lib/cairntrail/0.1.0/uninstall.sh --dry-run   # what it would restore
 bash ~/.local/lib/cairntrail/0.1.0/uninstall.sh             # restore configs byte for byte
 bash ~/.local/lib/cairntrail/0.1.0/uninstall.sh --purge     # also delete derived data
 ```
+
+<!-- x-release-please-end -->
 
 Uninstall restores every file it modified from its backup, after checking that the file has not
 changed since install. If you edited it since, it keeps your version and tells you.
