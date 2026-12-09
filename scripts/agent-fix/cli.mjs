@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 // Command line entry used by the agent-fix workflows' trusted jobs. Inputs arrive as files and
 // flags, never interpolated into shell. Results are written to $GITHUB_OUTPUT (when set) and
 // to the file named by --out. Always run from a checkout of the base branch, never from a
 // directory the patch has touched.
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
 import { decide, sanitizeAnswers } from "./decision.mjs";
@@ -34,6 +34,8 @@ const { positionals, values: v } = parseArgs({
     rationale: { type: "string" },
     "verify-log": { type: "string" },
     in: { type: "string" },
+    dir: { type: "string" },
+    states: { type: "string" },
   },
 });
 
@@ -58,6 +60,12 @@ function output(name, value) {
   const s = String(value).replace(/[\r\n]+/g, " ");
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${s}\n`);
   else console.log(`${name}=${s}`);
+}
+/** Multi-line output with an unguessable delimiter, so the text cannot end its own value. */
+function outputMultiline(name, value) {
+  const delim = `af_${randomBytes(12).toString("hex")}`;
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${delim}\n${value}\n${delim}\n`);
 }
 const emit = (obj) => {
   if (v.out) writeFileSync(v.out, `${JSON.stringify(obj, null, 2)}\n`);
@@ -147,6 +155,7 @@ const commands = {
       });
     } else throw new Error("prompt needs fixer or reviewer");
     writeFileSync(v.out, text);
+    outputMultiline("prompt_text", text);
   },
 
   /** Reduces the Fixer's rationale file to the id-keyed answers the Reviewer may see. */
@@ -182,6 +191,86 @@ const commands = {
       findings: decision.findings ?? [],
       cost_estimate_usd: typeof result?.total_cost_usd === "number" ? result.total_cost_usd : null,
     });
+  },
+
+  /** Turns the verify job's step outcomes (env) into verify.json and the log for the next round. */
+  "verify-record"() {
+    const e = process.env;
+    const map = (x) => (x === "success" ? "passed" : !x || x === "skipped" ? "skipped" : "failed");
+    const checks = {
+      policy: e.POLICY_OK === "true" ? "passed" : "failed",
+      apply: map(e.COMMIT),
+      install: map(e.INSTALL),
+      lint: map(e.LINT),
+      typecheck: map(e.TYPECHECK),
+      build: map(e.BUILD),
+      test: map(e.TEST),
+    };
+    const passed = Object.values(checks).every((c) => c === "passed");
+    writeFileSync(`${v.dir}/verify.json`, JSON.stringify({ passed, checks }, null, 2));
+    const logs = readdirSync(v.dir)
+      .filter((f) => f.startsWith("log-"))
+      .sort()
+      .map((f) => `== ${f}\n${readFileSync(`${v.dir}/${f}`, "utf8")}`)
+      .join("\n");
+    writeFileSync(`${v.dir}/verify-log.txt`, logs.slice(-8000) || "no logs");
+    output("proceed", e.POLICY_OK === "true" && e.COMMIT === "success" && passed);
+  },
+
+  findings() {
+    const d = readJson(v.decision, { findings: [] });
+    writeFileSync(v.out, JSON.stringify(d.findings ?? []));
+  },
+
+  /** Assembles the run ledger from the per-round state artifacts and the run's outcome (env). */
+  "assemble-ledger"() {
+    const e = process.env;
+    const rounds = readdirSync(v.states)
+      .filter((d) => /^af-state-\d+$/.test(d))
+      .sort()
+      .map((d) => readJson(`${v.states}/${d}/round.json`, null))
+      .filter(Boolean);
+    const outcomeOf = {
+      publish: "pr_opened",
+      needs_human: "needs_human",
+      reject: "rejected",
+      fail_closed: "failed_closed",
+    };
+    let outcome = outcomeOf[e.ACTION] ?? "failed_closed";
+    let reason = e.REASON || "no decision was recorded";
+    if (
+      e.ACTION === "publish" &&
+      e.PUBLISH_RESULT &&
+      e.PUBLISH_RESULT !== "success" &&
+      e.PUBLISH_RESULT !== "skipped"
+    ) {
+      outcome = "failed_closed";
+      reason =
+        "the publisher failed after approval; nothing was pushed or the pull request was not opened";
+    }
+    const pr = e.PR ? Number(e.PR) : null;
+    const actions = {};
+    for (const f of readdirSync(".github/workflows").filter((n) => n.startsWith("agent-fix"))) {
+      for (const m of readFileSync(`.github/workflows/${f}`, "utf8").matchAll(
+        /uses:\s+([\w.-]+\/[\w./-]+)@([0-9a-f]{40})/g,
+      ))
+        actions[m[1]] = m[2];
+    }
+    writeFileSync(
+      v.out,
+      JSON.stringify({
+        issue: Number(e.ISSUE),
+        run: { id: String(e.RUN_ID), attempt: Number(e.RUN_ATTEMPT || 1) },
+        models: {
+          fixer: { family: config.models.fixer.family, id: config.models.fixer.id },
+          reviewer: { family: config.models.reviewer.family, id: config.models.reviewer.id },
+        },
+        actions,
+        base_sha: e.BASE_SHA,
+        rounds,
+        decision: { outcome, reason, ...(pr ? { pr } : {}) },
+      }),
+    );
   },
 
   decide() {
