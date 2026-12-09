@@ -1,4 +1,13 @@
-import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import type { SourceFile } from "./adapters/types.js";
 import { ensureDir, readJson, writeFileAtomic, writeJsonAtomic } from "./fsutil.js";
@@ -41,6 +50,14 @@ const MANIFEST = ".cairntrail-mirror.json";
  * missed reach its index (caught by test/redaction.test.ts). Files that are no
  * longer admitted are removed from the mirror.
  */
+function isUnchanged(
+  prev: { srcSize: number; srcMtimeMs: number } | undefined,
+  dest: string,
+  st: import("node:fs").Stats,
+): boolean {
+  return !!prev && existsSync(dest) && prev.srcSize === st.size && prev.srcMtimeMs === st.mtimeMs;
+}
+
 export function syncMirror(
   mirrorRoot: string,
   admitted: SourceFile[],
@@ -67,25 +84,30 @@ export function syncMirror(
       });
   }
   for (const { src, dest, claude } of wanted) {
-    let st: import("node:fs").Stats;
+    // Stat and read through one descriptor so the content matches the size and mtime recorded.
+    let fd: number;
     try {
-      st = statSync(src);
+      fd = openSync(src, "r");
     } catch {
       continue;
     }
-    const prev = manifest[dest];
-    let destExists = true;
+    let st: import("node:fs").Stats;
+    let raw: string | undefined;
     try {
-      statSync(dest);
+      st = fstatSync(fd);
+      if (!isUnchanged(manifest[dest], dest, st)) raw = readFileSync(fd, "utf8");
     } catch {
-      destExists = false;
+      continue;
+    } finally {
+      closeSync(fd);
     }
-    if (prev && destExists && prev.srcSize === st.size && prev.srcMtimeMs === st.mtimeMs) {
+    const prev = manifest[dest];
+    if (raw === undefined && prev) {
       next[dest] = { ...prev, src };
       res.unchanged++;
       continue;
     }
-    const { text, dropped } = sanitize(readFileSync(src, "utf8"), src.endsWith(".jsonl"), {
+    const { text, dropped } = sanitize(raw ?? "", src.endsWith(".jsonl"), {
       claudeConversationOnly: claude,
     });
     ensureDir(dirname(dest));

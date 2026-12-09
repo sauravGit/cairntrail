@@ -39,6 +39,10 @@ Full tables: [Milestone 1 results](m1-results.md) (generated from `pilot/m1/resu
 | deja-vu 0.25.4 | 7 / 5 | not run live on its own (its MCP tool is unrestricted) | fails: indexes everything, returns other repos, caller label read |
 | Cairntrail 0.1.2 + deja-vu | 12 / 2 | S1 4/4 saved, context 4/4; S2 context 4/4 from transcript evidence; S3 open receiver updated, returned, flagged, reported; S4 not persisted, not returned | passes, including zero-result search |
 
+One deja-vu observation varies between runs: whether `recall` finds a fact added after the
+last index without an explicit `deja index` (seen both true and false; after `deja index` it
+is always found). Cairntrail indexes on every refresh, so it does not depend on this.
+
 The two Cairntrail synthetic failures are both "S2 automatic checkpoint written": Cairntrail
 writes nothing by itself. Live, the agent sometimes publishes on its own following the MCP
 server's instructions (first full run: ledger 6 -> 9, all three items carrying the switch's

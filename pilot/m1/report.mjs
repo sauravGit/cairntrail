@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, "results");
 const cell = (s) =>
   String(s ?? "")
+    .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
     .replace(/\n/g, " ");
 const out = [
