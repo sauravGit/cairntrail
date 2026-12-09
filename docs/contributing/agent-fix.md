@@ -1,29 +1,46 @@
 ---
 title: Agent fix workflow
-description: How the agent-fix label turns an issue into a draft pull request, and how to enable it.
+description: How the minor label turns an issue into a reviewed pull request, and what it will never do.
 ---
 
-Adding the `agent-fix` label to an issue starts `.github/workflows/agent-fix.yml`, which runs the
-official [Claude Code GitHub Action](https://github.com/anthropics/claude-code-action) (pinned to
-commit `d305b0f`, v1.0.296). It triages the issue, reproduces it with a failing test, fixes it on
-an `agent-fix/*` branch, runs the full suite and opens a **draft** pull request.
+Labelling an issue `minor` starts a self-fixing pipeline. One model proposes a patch, a model
+from a different family reviews the exact commit with fresh context, and only an approved
+commit becomes a pull request. A person always reviews and merges. The workflow never merges
+or approves.
 
-## Safety
+```
+label minor -> gate -> [ fixer -> verify -> reviewer -> decide ] x up to 3 -> publish PR
+                                                                         \-> needs-human
+```
 
-- Runs only when the person who added the label has write access to the repository.
-- Never auto-merges and never pushes to `main`: it works on `agent-fix/*` branches, opens a
-  draft PR, and branch protection on `main` requires review and passing checks.
-- Never runs for pull requests from forks (`allow_fork_prs: false`); it is triggered by issue
-  labels only, in the base repository.
-- Issue text is treated as untrusted input. The agent's tools are limited to reading and editing
-  files, the project's lint, typecheck, build and test commands, git commit and push to
-  `agent-fix/*`, `gh pr create --draft` and issue comments.
-- Code and issue text are sent to Anthropic's API to run the agent.
+## What each step does
 
-## Enabling it
+- Gate: the labeler needs write access; the issue must be open, not a pull request, and not
+  labelled `security`.
+- Fixer (Claude, `claude-opus-5-5`): `contents: read`, only the Anthropic key, capped turns and
+  budget. Its only output is a patch.
+- Verify: no model and no secrets. Path policy, size caps (7 files, 300 lines by default),
+  secret scan, apply, lint, typecheck, build, tests.
+- Reviewer (Gemini, `gemini-4-carbon`): fresh context every round, read-only tools, only the
+  Gemini key, JSON verdict validated against a published schema.
+- Decide: approve only if the verdict is `approve`, no blocker or major finding is open, the
+  verdict's `head_sha` equals the verified commit and verification passed.
+- Publish: a GitHub App token pushes `agent/fix-<issue>` and opens a pull request labelled
+  `agent-generated`, with minor findings listed in the description.
+- After round 3 with an open blocker or major finding: no pull request, the issue gets
+  `needs-human`, a ledger comment, and the patch stays as a run artifact.
 
-1. Create an Anthropic API key for this repository.
-2. Add it as a repository secret named `ANTHROPIC_API_KEY`
-   (Settings, Secrets and variables, Actions). The maintainer adds this; it is not in the code.
-3. Create the label `agent-fix`.
-4. Protect `main`: require pull request reviews and the CI checks.
+## Controls
+
+Configuration is `.github/agent-fix.yml`, validated against `schemas/agent-fix/config.schema.json`.
+Cost controls: at most 3 rounds, 40 turns and 5 USD per Fixer run (configurable), one run per
+issue, dedicated spend-capped keys.
+
+## Read next
+
+- [Setup checklist](./agent-fix-setup/) (what you must do once)
+- [Threat model](./agent-fix-threat-model/)
+- [Live verification](./agent-fix-live/) and [claims](../claims/)
+- [ADR 0009](../adr/0009-agent-fix-rounds-and-separation/) and [ADR 0010](../adr/0010-agent-fix-publisher-and-secrets/)
+
+Code and issue text are sent to Anthropic and Google to run the agents.

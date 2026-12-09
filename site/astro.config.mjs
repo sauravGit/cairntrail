@@ -65,7 +65,16 @@ export default defineConfig({
         },
         {
           label: "Project",
-          items: ["docs/roadmap", "docs/faq", "docs/contributing/agent-fix", "docs/versions"],
+          items: [
+            "docs/roadmap",
+            "docs/faq",
+            "docs/contributing/agent-fix",
+            "docs/contributing/agent-fix-setup",
+            "docs/contributing/agent-fix-threat-model",
+            "docs/contributing/agent-fix-live",
+            "docs/claims",
+            "docs/versions",
+          ],
         },
       ],
     }),
