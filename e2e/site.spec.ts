@@ -59,6 +59,11 @@ test.describe("docs", () => {
     test(`${path} has no WCAG A/AA violations`, async ({ page }) => {
       await page.goto(BASE + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Diagrams render client side and re-render when the theme applies; axe must not run
+      // against a half-themed SVG.
+      for (const d of await page.locator("pre.mermaid").all())
+        await expect(d).toHaveAttribute("data-processed", "true");
+      await page.waitForTimeout(500);
       expect(await axe(page)).toEqual([]);
     });
   }
