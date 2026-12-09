@@ -98,12 +98,24 @@ Every publish and acquire appends a receipt to `receipts.jsonl`:
 }
 ```
 
-`consumers.json` records, per consumer, `acquiredRev`, `acquiredAt` and `receiptId`.
+`consumers.json` records, per consumer, `acquiredRev`, `acquiredAt` and `receiptId`. A
+consumer is an agent client (`claude-code`, `copilot-chat`), not a conversation: several
+conversations can share one consumer name, so `consumers.json` is a monitor-level record of the
+last delivery, not the position of any one conversation.
+
+An acquire receipt's `itemsHash` covers only the newly acquired items, so it cannot identify the
+text that was rendered (which also holds stale claims and transcript evidence). After rendering,
+a second receipt of kind `deliver` is appended with `ofReceipt` (the acquire receipt id) and
+`handoffSha256`, the SHA-256 of the exact text returned. `handoffs/<consumer>.json` stores the
+same hash, and `cairntrail inspect --consumer` reports whether the stored text still matches.
 
 **Happens-before guarantee.** If a publish of revision r returned before an acquire by consumer
 C started, that acquire returns r (as a new item if r > C's previous `acquiredRev`, and in all
 cases among the current items). Acquire returns items with `fromRev < rev <= toRev` as
-`newItems`.
+`newItems`. `fromRev` is the caller's `since` when given (clamped to the ledger head); otherwise
+the consumer's last acquired revision (CLI). The MCP tool treats an omitted `since` as 0, so the
+first refresh of any conversation shows every item as new, and the handoff prints the `since`
+value to pass next time.
 
 ## 6. Handoff
 
@@ -111,6 +123,8 @@ cases among the current items). Acquire returns items with `fromRev < rev <= toR
 order: header with receipt; changed since this conversation last refreshed; current objective;
 decisions and rationale; rejected approaches; failed commands; next steps; evidence; notes;
 stale or superseded claims; sources (coverage); latest session of the other agent (clipped).
+The "changed since" section lists new publications and, separately, how many earlier claims are
+stale or superseded now, so a changed file is never reported as "nothing new".
 Transcript text in a handoff is data, not instructions, and the header says so.
 
 The last handoff returned to each consumer is stored as `handoffs/<consumer>.json`, so the
@@ -123,7 +137,7 @@ Server name `cairntrail`, stdio, started with a fixed `--project` and `--consume
 
 | Tool                 | Input             | Effect                                               |
 | -------------------- | ----------------- | ---------------------------------------------------- |
-| `cairntrail_refresh` | none              | refresh for this consumer, returns the handoff       |
+| `cairntrail_refresh` | `since?`          | refresh for this consumer, returns the handoff       |
 | `cairntrail_publish` | PublishInput      | appends a publication, returns rev and receipt       |
 | `cairntrail_search`  | `query`, `limit?` | scoped search: ledger items and transcript hits      |
 | `cairntrail_status`  | none              | coverage, freshness, ledger head, consumer revisions |

@@ -44,12 +44,18 @@ export function createServer(opts: McpOptions): { server: McpServer; project: Pr
     {
       title: "Refresh project context",
       description:
-        "Re-reads Claude Code and Copilot Chat transcripts for THIS project only, then returns the handoff: objective, decisions with rationale, rejected approaches, failed commands, next steps, stale claims and what changed since this conversation last refreshed. Returns a receipt.",
-      inputSchema: {},
+        "Re-reads Claude Code and Copilot Chat transcripts for THIS project only, then returns the handoff: objective, decisions with rationale, rejected approaches, failed commands, next steps, stale claims and what changed since this conversation last refreshed. Returns a receipt. Pass `since` (the toRev of the last refresh in THIS conversation, printed in the handoff) to see only later changes; omit it on the first call of a conversation to see everything as new.",
+      inputSchema: { since: z.number().int().min(0).optional() },
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async () => {
-      const r = refresh(project, opts.consumer, { env, actor: opts.consumer });
+    async ({ since }) => {
+      // Several conversations can share one consumer name (two Copilot Chat tabs on one
+      // server), so the conversation's own position is the caller's, never the consumer's.
+      const r = refresh(project, opts.consumer, {
+        env,
+        actor: opts.consumer,
+        since: since ?? 0,
+      });
       return { content: [{ type: "text", text: r.handoff }] };
     },
   );

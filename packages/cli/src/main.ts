@@ -22,6 +22,7 @@ import {
   runIngest,
   ScopeError,
   search,
+  sha256,
   status,
   unregisterProject,
 } from "@cairntrail/core";
@@ -284,7 +285,7 @@ export async function main(argv: string[]): Promise<number> {
         out("");
         out(
           h
-            ? `---- exact context returned to ${h.consumer} at ${h.returnedAt} ----\n${h.handoff}\n---- end ----`
+            ? `---- exact context returned to ${h.consumer} at ${h.returnedAt} (sha256 ${h.handoffSha256 ? `${h.handoffSha256.slice(0, 12)} ${sha256(h.handoff) === h.handoffSha256 ? "matches the delivery receipt" : "DOES NOT MATCH the delivery receipt"}` : "not recorded"}) ----\n${h.handoff}\n---- end ----`
             : `${values.consumer} has not refreshed this project yet.`,
         );
       }
