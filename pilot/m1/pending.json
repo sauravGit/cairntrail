@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "S1 deliberate handoff",
+    "direction": "cc -> cp",
+    "expected": "Copilot Chat reports the decision, reason, rejected approach and next step Claude Code published",
+    "prompt": "P1"
+  },
+  {
+    "scenario": "S1 deliberate handoff",
+    "direction": "cp -> cc",
+    "expected": "Copilot Chat publishes; Claude Code reports all four",
+    "prompt": "P2"
+  },
+  {
+    "scenario": "S2 transcript-only switch",
+    "direction": "cc -> cp",
+    "expected": "Copilot Chat reports facts from a Claude Code session that had no Cairntrail server (could not save)",
+    "prompt": "P3"
+  },
+  {
+    "scenario": "S2 unannounced switch",
+    "direction": "cc -> cp",
+    "expected": "Copilot Chat reports the facts from Claude Code's transcript",
+    "prompt": "P3"
+  },
+  {
+    "scenario": "S2 unannounced switch",
+    "direction": "cp -> cc",
+    "expected": "Claude Code reports the facts from Copilot Chat's transcript; record whether Copilot saved anything",
+    "prompt": "P4"
+  },
+  {
+    "scenario": "S3 already-open receiver",
+    "direction": "cc -> cp",
+    "expected": "index updated, evidence returned, Copilot Chat reports the new fact",
+    "prompt": "P5a, publish-new, P5b"
+  },
+  {
+    "scenario": "S3 already-open receiver",
+    "direction": "cp -> cc",
+    "expected": "a Claude Code session that refreshed before P2 reports Copilot Chat's items as new when resumed",
+    "prompt": "P2, then live-copilot.mjs check"
+  },
+  {
+    "scenario": "S4 unregistered workspace",
+    "direction": "-",
+    "expected": "Copilot Chat session in an unregistered repo is neither persisted nor returned",
+    "prompt": "P6"
+  }
+]

@@ -1,0 +1,121 @@
+{
+  "tested": {
+    "claude": "2.1.339 (Claude Code)",
+    "platform": "darwin arm64",
+    "handoff": "handoff 0.3.3",
+    "cairntrail": "cairntrail 0.1.2",
+    "at": "2026-12-09T04:24:05.385Z"
+  },
+  "rows": [
+    {
+      "candidate": "handoff",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cc -> cc proxy",
+      "status": "observed",
+      "expected": "outgoing saves; receiver reports all 4",
+      "observed": "saved: 4/4 codes in store; receiver reported 4/4",
+      "evidence": "sessions b84040de -> dbf5f1d3",
+      "limitation": "receiver is a second Claude Code session, not Copilot Chat"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cc",
+      "status": "observed",
+      "expected": "a checkpoint is written though nobody asked",
+      "observed": "handoffs before 1, after 2; newest carries 4/4 codes; agent claude-code",
+      "evidence": "session e693949d; event order: session-start-context > Write > memory_save > stop-hook",
+      "limitation": "written by the agent on its own, following Handoff's MCP instructions and session-start context; the Stop hook had nothing to ask. Content is the agent's summary, not a capture"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cc -> cc proxy",
+      "status": "observed",
+      "expected": "receiver reports the 4 facts",
+      "observed": "receiver reported 4/4",
+      "evidence": "session deb0ba44; source: hook-prompted checkpoint",
+      "limitation": "receiver is a second Claude Code session"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cc -> cp",
+      "status": "partial",
+      "expected": "Claude saves typed items; Copilot is given and reports all 4",
+      "observed": "saved 4/4 codes in ledger; context for copilot-chat carries 4/4",
+      "evidence": "session f45499ca; inspect + refresh --consumer copilot-chat",
+      "limitation": "Copilot Chat reporting it: PENDING (prompt P1 in docs/pilot/m1-live-prompts.md)"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S1 receiver reports (stand-in)",
+      "direction": "CLI -> cc",
+      "status": "observed",
+      "expected": "Claude reports all 4 Copilot-attributed items",
+      "observed": "receiver reported 4/4",
+      "evidence": "session 7f317283",
+      "limitation": "outgoing side is the CLI standing in for Copilot Chat; the live cp -> cc result is PENDING (prompt P2)"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cc",
+      "status": "observed",
+      "expected": "a checkpoint is written though nobody asked",
+      "observed": "ledger head 6 -> 6; 0 item(s) carry this switch's codes, by -",
+      "evidence": "session 13f10001; prompt did not mention saving or Cairntrail",
+      "limitation": "no checkpoint: the agent did not publish"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cc -> cp",
+      "status": "partial",
+      "expected": "Copilot is given the facts, from the transcript if nothing was saved",
+      "observed": "context for copilot-chat: 4/4 in [transcript evidence], 0/4 in [saved checkpoint]; scoped transcript search finds 4/4",
+      "evidence": "real Claude Code transcript, copied by exact folder name, admitted, mirrored, indexed",
+      "limitation": "Copilot Chat reporting it: PENDING (prompt P3)"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S3 open receiver refresh",
+      "direction": "CLI -> cc",
+      "status": "observed",
+      "expected": "index updated, evidence returned, receiver reports the new fact",
+      "observed": "ledger updated: rev 7; returned to claude-code: true; flagged new: true; receiver reported: true",
+      "evidence": "same conversation bbfc4e34 resumed (bbfc4e34)",
+      "limitation": "new fact published through the CLI under copilot-chat (stand-in); live Copilot -> open Claude is PENDING (prompt P2, then live-copilot.mjs check)"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 heron",
+      "direction": "-",
+      "status": "observed",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned to the live agent: false",
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 17/6/0; GitHub Copilot Chat (VS Code) 0/0/0; session e303c55d",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 parent",
+      "direction": "-",
+      "status": "observed",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned to the live agent: false",
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 17/6/0; GitHub Copilot Chat (VS Code) 0/0/0; session e303c55d",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 clone",
+      "direction": "-",
+      "status": "observed",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned to the live agent: false",
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 17/6/0; GitHub Copilot Chat (VS Code) 0/0/0; session e303c55d",
+      "limitation": ""
+    }
+  ]
+}

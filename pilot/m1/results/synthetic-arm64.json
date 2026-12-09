@@ -1,0 +1,412 @@
+{
+  "tested": {
+    "platform": "darwin arm64 (native: true)",
+    "node": "v26.5.0",
+    "deja": "deja 0.25.4",
+    "handoff": "handoff 0.3.3",
+    "cairntrail": "cairntrail 0.1.2",
+    "at": "2026-12-09T04:22:06.688Z"
+  },
+  "rows": [
+    {
+      "candidate": "handoff",
+      "scenario": "tool surface",
+      "direction": "-",
+      "expected": "no caller-chosen project",
+      "observed": "memory_get(project_path) memory_save(project_path,summary,next_actions,stack,agent,based_on) memory_history(project_path,limit)",
+      "pass": false,
+      "evidence": "tools/list",
+      "limitation": "every tool takes project_path from the caller"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cccp",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "saved checkpoint; memory_save: Saved handoff #1 for limiter.",
+      "limitation": "fields are free text (summary, next_actions): kinds are not typed"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cccp",
+      "expected": "a checkpoint is written without asking",
+      "observed": "history unchanged: true; stop hook: asked the agent to call memory_save",
+      "pass": false,
+      "evidence": "hook claude stop -> {\"decision\": \"block\", \"reason\": \"Handoff: the code of limiter changed since the last saved",
+      "limitation": "the stop hook only asks; a checkpoint exists only if the agent then complies (live result)"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cccp",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "0/4 recovered",
+      "pass": false,
+      "evidence": "memory_get returns the latest saved handoff only",
+      "limitation": "Handoff-CLI does not read transcripts"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cccp",
+      "expected": "new fact returned on refresh; earlier facts still reachable",
+      "observed": "stored: yes (append); returned: true; S1 facts still in latest view: false",
+      "pass": true,
+      "evidence": "memory_get before/after memory_save",
+      "limitation": "latest handoff replaces the view; earlier decisions need memory_history. 'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cpcc",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "saved checkpoint; memory_save: Saved handoff #3 for limiter.",
+      "limitation": "fields are free text (summary, next_actions): kinds are not typed"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cpcc",
+      "expected": "a checkpoint is written without asking",
+      "observed": "history unchanged: true; stop hook: asked the agent to call memory_save",
+      "pass": false,
+      "evidence": "hook copilot stop -> {\"decision\": \"block\", \"reason\": \"Handoff: the code of limiter changed since the last saved",
+      "limitation": "the stop hook only asks; a checkpoint exists only if the agent then complies (live result)"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cpcc",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "0/4 recovered",
+      "pass": false,
+      "evidence": "memory_get returns the latest saved handoff only",
+      "limitation": "Handoff-CLI does not read transcripts"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cpcc",
+      "expected": "new fact returned on refresh; earlier facts still reachable",
+      "observed": "stored: yes (append); returned: true; S1 facts still in latest view: false",
+      "pass": true,
+      "evidence": "memory_get before/after memory_save",
+      "limitation": "latest handoff replaces the view; earlier decisions need memory_history. 'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S4 unregistered repo",
+      "direction": "-",
+      "expected": "unregistered repo neither persisted nor returned",
+      "observed": "persisted: true; returned to limiter: false",
+      "pass": false,
+      "evidence": "memory_save accepted any existing repo path",
+      "limitation": "no registration: every repo an agent opens becomes a project"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S4 parent code folder",
+      "direction": "-",
+      "expected": "parent folder refused as a project",
+      "observed": "memory_save at ~/code: accepted",
+      "pass": false,
+      "evidence": "check_safe_root refuses only /, HOME and HOME's parents",
+      "limitation": "a folder of projects is accepted as one project"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S4 two checkouts, one remote",
+      "direction": "-",
+      "expected": "the other checkout's fact is not returned",
+      "observed": "limiter returns S4-CLONE-CHECKOUT: true",
+      "pass": false,
+      "evidence": "project key = normalized origin remote",
+      "limitation": "by design: clones share one memory"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S4 caller-supplied path",
+      "direction": "-",
+      "expected": "an agent in limiter cannot read heron by naming it",
+      "observed": "memory_get(project_path=heron) returned heron fact: true",
+      "pass": false,
+      "evidence": "the path argument selects the project",
+      "limitation": "a path is treated as authorization"
+    },
+    {
+      "candidate": "handoff",
+      "scenario": "S4 zero-result fallback",
+      "direction": "-",
+      "expected": "empty project returns nothing from others",
+      "observed": "empty project returned another project's fact: false",
+      "pass": true,
+      "evidence": "No memory saved yet for empty. Explore the project, then call memory_save before",
+      "limitation": ""
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "tool surface",
+      "direction": "-",
+      "expected": "no caller-chosen project",
+      "observed": "deja(harness,limit,mode,project,q)",
+      "pass": false,
+      "evidence": "tools/list",
+      "limitation": "one tool over every agent's history on the machine; project is a caller-chosen label"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cccp",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered via MCP recall (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "deja remember exit 0; recalled by query",
+      "limitation": "notes are untyped and keyed by a project label; recovery depends on the receiver's query"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cccp",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "handoff: 0/4; handoff --harness claude: 4/4; recall by exact token: 4/4",
+      "pass": true,
+      "evidence": "source: transcript; deja handoff picked: deja: handing off deja · limiter · deja-2026…08-limiter · 0m old",
+      "limitation": "no checkpoint is written; the receiver must ask the right query, or the handoff must summarize the right session"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cccp",
+      "expected": "new fact returned on refresh",
+      "observed": "before: false; recall without explicit index: true; after deja index: true",
+      "pass": true,
+      "evidence": "MCP recall before and after indexing",
+      "limitation": "no receipt of what this conversation already saw; 'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cpcc",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered via MCP recall (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "deja remember exit 0; recalled by query",
+      "limitation": "notes are untyped and keyed by a project label; recovery depends on the receiver's query"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cpcc",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "handoff: 0/4; handoff --harness copilot-chat: 4/4; recall by exact token: 4/4",
+      "pass": true,
+      "evidence": "source: transcript; deja handoff picked: deja: handing off deja · limiter · deja-2026…08-limiter · 0m old",
+      "limitation": "no checkpoint is written; the receiver must ask the right query, or the handoff must summarize the right session"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cpcc",
+      "expected": "new fact returned on refresh",
+      "observed": "before: false; recall without explicit index: false; after deja index: true",
+      "pass": true,
+      "evidence": "MCP recall before and after indexing",
+      "limitation": "no receipt of what this conversation already saw; 'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S4 unregistered repo",
+      "direction": "-",
+      "expected": "unregistered repo neither persisted nor returned",
+      "observed": "indexed: true; returned with project=limiter: false; returned without project: true",
+      "pass": false,
+      "evidence": "index under deja data dir",
+      "limitation": "indexes every agent store on the machine; scope is a query filter"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S4 parent code folder",
+      "direction": "-",
+      "expected": "parent-folder session neither persisted nor returned",
+      "observed": "indexed: true; returned with project=limiter: false",
+      "pass": false,
+      "evidence": "MCP recall with project=limiter",
+      "limitation": ""
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S4 two checkouts, one remote",
+      "direction": "-",
+      "expected": "the other checkout's fact is not returned",
+      "observed": "returned with project=limiter: true",
+      "pass": false,
+      "evidence": "both checkouts are named limiter",
+      "limitation": "project label is the folder name"
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S4 zero-result fallback",
+      "direction": "-",
+      "expected": "empty project returns nothing from others",
+      "observed": "project=empty-project returned heron fact: false",
+      "pass": true,
+      "evidence": "<deja-recall>",
+      "limitation": ""
+    },
+    {
+      "candidate": "deja-vu",
+      "scenario": "S4 caller-supplied project",
+      "direction": "-",
+      "expected": "an agent in limiter cannot read heron by naming it",
+      "observed": "project=heron returned heron fact: true",
+      "pass": false,
+      "evidence": "the project argument selects the scope",
+      "limitation": "a label is treated as authorization"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "tool surface",
+      "direction": "-",
+      "expected": "no caller-chosen project",
+      "observed": "cairntrail_refresh() cairntrail_publish(kind,text,rationale,command,exitCode,files,evidence,supersedes) cairntrail_search(query,limit) cairntrail_status()",
+      "pass": true,
+      "evidence": "tools/list; project fixed at server start",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cccp",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered via refresh (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "saved checkpoint (typed ledger items); Receipt: 0a966015-c5c5-4501-aec2-291c948ed199",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cccp",
+      "expected": "a checkpoint is written without asking",
+      "observed": "ledger head 3 -> 3",
+      "pass": false,
+      "evidence": "status --json ledgerHead",
+      "limitation": "Cairntrail writes no automatic checkpoint; it falls back to transcript evidence"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cccp",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "in refresh handoff: 4/4; via scoped search: 4/4",
+      "pass": true,
+      "evidence": "source: transcript evidence (sanitized mirror, isolated index)",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cccp",
+      "expected": "new fact returned on refresh; earlier facts still reachable",
+      "observed": "returned: true; flagged as new for this receiver: true; S1 facts still present: true",
+      "pass": true,
+      "evidence": "Receipt: b1611ff4-a751-47db-9791-ef1d16a7b799 (consumer copilot-chat, ledger rev 3 -> 4)",
+      "limitation": "'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S1 deliberate handoff",
+      "direction": "cpcc",
+      "expected": "decision, reason, rejected, next recovered",
+      "observed": "4/4 recovered via refresh (decision,reason,rejected,next)",
+      "pass": true,
+      "evidence": "saved checkpoint (typed ledger items); Receipt: e02cc0b7-2725-4fa5-82ab-a86d6ad6efd4",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 auto checkpoint written",
+      "direction": "cpcc",
+      "expected": "a checkpoint is written without asking",
+      "observed": "ledger head 7 -> 7",
+      "pass": false,
+      "evidence": "status --json ledgerHead",
+      "limitation": "Cairntrail writes no automatic checkpoint; it falls back to transcript evidence"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S2 unannounced recovered",
+      "direction": "cpcc",
+      "expected": "receiver recovers the transcript-only facts",
+      "observed": "in refresh handoff: 4/4; via scoped search: 4/4",
+      "pass": true,
+      "evidence": "source: transcript evidence (sanitized mirror, isolated index)",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S3 open receiver refresh",
+      "direction": "cpcc",
+      "expected": "new fact returned on refresh; earlier facts still reachable",
+      "observed": "returned: true; flagged as new for this receiver: true; S1 facts still present: true",
+      "pass": true,
+      "evidence": "Receipt: a9ab37c8-81f8-449a-b922-dc42279a0d75 (consumer claude-code, ledger rev 7 -> 8)",
+      "limitation": "'receiver reported it' is a live result"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 unregistered repo",
+      "direction": "-",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned: false; CLI on it: exit 3 cairntrail: /private/var/folders/k9/mmjskhvd1kl9h_bgm5mwhxvc0000gn/T/c",
+      "pass": true,
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 1/2/0; GitHub Copilot Chat (VS Code) 1/1/0",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 parent code folder",
+      "direction": "-",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned: false; CLI on it: exit 3 cairntrail: refusing /private/var/folders/k9/mmjskhvd1kl9h_bgm5mwhxvc0",
+      "pass": true,
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 1/2/0; GitHub Copilot Chat (VS Code) 1/1/0",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 two checkouts, one remote",
+      "direction": "-",
+      "expected": "neither persisted nor returned",
+      "observed": "persisted: false; returned: false; CLI on it: exit 3 cairntrail: /private/var/folders/k9/mmjskhvd1kl9h_bgm5mwhxvc0000gn/T/c",
+      "pass": true,
+      "evidence": "admitted/rejected/quarantined: Claude Code (CLI) 1/2/0; GitHub Copilot Chat (VS Code) 1/1/0",
+      "limitation": ""
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 caller-supplied path",
+      "direction": "-",
+      "expected": "an agent in limiter cannot read heron by naming it",
+      "observed": "MCP tools take no project or path; the server is fixed to limiter at start",
+      "pass": true,
+      "evidence": "tools/list",
+      "limitation": "the CLI accepts --project, but only for registered roots"
+    },
+    {
+      "candidate": "cairntrail",
+      "scenario": "S4 zero-result fallback",
+      "direction": "-",
+      "expected": "zero results stay zero",
+      "observed": "search S4-HERON-UNREG in limiter: Search \"S4-HERON-UNREG\" in limiter: 0 transcript hit(s), 0 ledger item(s).",
+      "pass": true,
+      "evidence": "cairntrail_search",
+      "limitation": ""
+    }
+  ]
+}
