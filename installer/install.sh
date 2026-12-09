@@ -16,7 +16,7 @@
 # No daemon, launch agent, telemetry, shell-profile edit or cloud service.
 set -euo pipefail
 
-VERSION="0.1.0" # x-release-please-version
+VERSION="0.1.1" # x-release-please-version
 REPO="sauravGit/cairntrail"
 PREFIX="${CAIRNTRAIL_PREFIX:-$HOME/.local}"
 STATE_DIR="${CAIRNTRAIL_INSTALL_STATE:-$HOME/.local/share/cairntrail-install}"

@@ -42,7 +42,7 @@ everything else since its last refresh, with a receipt.
 <!-- x-release-please-start-version -->
 
 Requires Node.js 26+, macOS 15+ (Apple Silicon or Intel). Uninstall restores your configs byte
-for byte: `bash ~/.local/lib/cairntrail/0.1.0/uninstall.sh`.
+for byte: `bash ~/.local/lib/cairntrail/0.1.1/uninstall.sh`.
 
 <!-- x-release-please-end -->
 

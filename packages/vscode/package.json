@@ -2,7 +2,7 @@
   "name": "cairntrail-vscode",
   "displayName": "Cairntrail",
   "description": "Leave a trail for the next agent: project-scoped continuity between Claude Code and GitHub Copilot Chat.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "cairntrail",
   "license": "Apache-2.0",
   "private": true,
