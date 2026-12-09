@@ -68,6 +68,7 @@ export default defineConfig({
           items: [
             "docs/roadmap",
             "docs/faq",
+            "docs/contributing/agent-fix-pipeline",
             "docs/contributing/agent-fix",
             "docs/contributing/agent-fix-setup",
             "docs/contributing/agent-fix-threat-model",

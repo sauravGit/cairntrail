@@ -38,6 +38,7 @@ issue, dedicated spend-capped keys.
 
 ## Read next
 
+- [The pipeline: design, flow chart and replay](./agent-fix-pipeline/)
 - [Setup checklist](./agent-fix-setup/) (what you must do once)
 - [Threat model](./agent-fix-threat-model/)
 - [Live verification](./agent-fix-live/) and [claims](../claims/)
