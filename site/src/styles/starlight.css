@@ -32,13 +32,17 @@
 }
 
 /* Diagram edge labels: mermaid picks its own label colors, which fall below WCAG AA
-   contrast in the dark theme. Use the page's own text and background colors. */
+   contrast in the dark theme. Use the page's own text and background colors. Mermaid scopes
+   its styles by element id, so only an important declaration can override them. */
 .mermaid .labelBkg {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides id-scoped mermaid styles */
   background-color: var(--sl-color-bg) !important;
 }
 .mermaid .edgeLabel,
 .mermaid .edgeLabel p,
 .mermaid .edgeLabel span {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides id-scoped mermaid styles */
   color: var(--sl-color-text) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides id-scoped mermaid styles */
   background-color: transparent !important;
 }
