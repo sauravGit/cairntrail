@@ -16,6 +16,8 @@ export interface MirrorResult {
 interface Entry {
   src: string;
   dest: string;
+  /** Claude Code file: mirror conversation records only. */
+  claude: boolean;
 }
 
 type Manifest = Record<
@@ -52,11 +54,19 @@ export function syncMirror(
   const next: Manifest = {};
   const wanted: Entry[] = [];
   for (const f of admitted) {
-    wanted.push({ src: f.path, dest: join(mirrorRoot, ...f.mirrorRel.split("/")) });
+    wanted.push({
+      src: f.path,
+      dest: join(mirrorRoot, ...f.mirrorRel.split("/")),
+      claude: f.adapter === "claude-code",
+    });
     for (const c of f.companions)
-      wanted.push({ src: c.path, dest: join(mirrorRoot, ...c.mirrorRel.split("/")) });
+      wanted.push({
+        src: c.path,
+        dest: join(mirrorRoot, ...c.mirrorRel.split("/")),
+        claude: f.adapter === "claude-code",
+      });
   }
-  for (const { src, dest } of wanted) {
+  for (const { src, dest, claude } of wanted) {
     let st: import("node:fs").Stats;
     try {
       st = statSync(src);
@@ -75,7 +85,9 @@ export function syncMirror(
       res.unchanged++;
       continue;
     }
-    const { text, dropped } = sanitize(readFileSync(src, "utf8"), src.endsWith(".jsonl"));
+    const { text, dropped } = sanitize(readFileSync(src, "utf8"), src.endsWith(".jsonl"), {
+      claudeConversationOnly: claude,
+    });
     ensureDir(dirname(dest));
     writeFileAtomic(dest, text);
     next[dest] = { src, srcSize: st.size, srcMtimeMs: st.mtimeMs, droppedLines: dropped };
@@ -116,7 +128,25 @@ export function syncMirror(
  * re-serialized; unparseable lines and an incomplete final line are dropped (they
  * are reported by the adapter and re-read on the next refresh). JSON: same, whole file.
  */
-export function sanitize(raw: string, jsonl: boolean): { text: string; dropped: number } {
+/**
+ * Claude Code transcripts mix conversation with client records (attachments such as the
+ * signed-in account, organization id and full system prompt, API request shapes, hook
+ * summaries). Only conversation records are mirrored; the rest never reach the index.
+ * Applied to Claude Code files only: Copilot Chat agent transcripts use other string types.
+ */
+const CLAUDE_CONVERSATION_TYPES = new Set(["user", "assistant", "summary"]);
+
+function isClientRecord(o: unknown): boolean {
+  if (typeof o !== "object" || o === null || Array.isArray(o)) return false;
+  const t = (o as { type?: unknown }).type;
+  return typeof t === "string" && !CLAUDE_CONVERSATION_TYPES.has(t);
+}
+
+export function sanitize(
+  raw: string,
+  jsonl: boolean,
+  opts: { claudeConversationOnly?: boolean } = {},
+): { text: string; dropped: number } {
   if (!jsonl) {
     try {
       return { text: JSON.stringify(redactDeep(JSON.parse(raw))), dropped: 0 };
@@ -129,11 +159,15 @@ export function sanitize(raw: string, jsonl: boolean): { text: string; dropped: 
   const out: string[] = [];
   for (const line of complete.split("\n")) {
     if (!line.trim()) continue;
+    let o: unknown;
     try {
-      out.push(JSON.stringify(redactDeep(JSON.parse(line))));
+      o = JSON.parse(line);
     } catch {
       dropped++;
+      continue;
     }
+    if (opts.claudeConversationOnly && isClientRecord(o)) continue;
+    out.push(JSON.stringify(redactDeep(o)));
   }
   return { text: out.length ? `${out.join("\n")}\n` : "", dropped };
 }
