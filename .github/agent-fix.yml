@@ -1,0 +1,68 @@
+# Configuration for the agent-fix pipeline (.github/workflows/agent-fix*.yml).
+# Validated against schemas/agent-fix/config.schema.json by scripts/agent-fix and by CI.
+# Design: docs/adr/0009-agent-fix-pipeline.md. Setup: docs/contributing/agent-fix.md.
+version: 1
+
+# A maintainer with write access applies this label to an issue to start a run. The label name
+# is also written into the workflow's `if:` and concurrency expressions (expressions cannot read
+# this file); a test fails when the two differ.
+trigger_label: minor
+needs_human_label: needs-human
+pr_label: agent-generated
+# An issue carrying any of these labels is never handled.
+rejected_labels: [security]
+branch_prefix: agent/fix-
+
+limits:
+  max_rounds: 3
+  max_changed_files: 7
+  max_changed_lines: 300
+
+# Findings of these severities block approval. Minor findings are listed in the PR description.
+blocking_severities: [blocker, major]
+
+models:
+  # Fixer and Reviewer must be different model families; the check is enforced in
+  # scripts/agent-fix/lib.mjs and tested.
+  fixer:
+    family: anthropic
+    id: claude-opus-5-5
+    max_turns: 40
+    max_budget_usd: 5
+    evidence: "Listed as the Claude API ID and alias for Claude Opus 5.5 at platform.claude.com/docs/en/about-claude/models/overview, read 2026-12-09; retirement not sooner than 2027-09-22."
+  reviewer:
+    family: google
+    id: gemini-4-carbon
+    max_budget_note: "Cost is capped on the Google side with a spend cap on the dedicated key."
+    evidence: "Described as Google's strongest reasoning model for complex software engineering and labelled Stable at aistudio.google.com/docs/models (formerly ai.google.dev), read 2026-12-09; released 2026-11-10; no shutdown announced."
+
+# Paths the patch may never touch. Matched with the glob rules in scripts/agent-fix/lib.mjs
+# (** crosses directories, * does not). The built-in floor (everything under .github/, lockfiles,
+# .git/, release and security files) always applies; entries here only add to it.
+protected_paths:
+  - ".github/**"
+  - "SECURITY.md"
+  - "CODEOWNERS"
+  - "LICENSE"
+  - "release-please-config.json"
+  - ".release-please-manifest.json"
+  - "pnpm-lock.yaml"
+  - "pnpm-workspace.yaml"
+  - "package-lock.json"
+  - "yarn.lock"
+  - "scripts/release*"
+  - "scripts/package-release.mjs"
+  - "scripts/homebrew-formula.mjs"
+  - "scripts/agent-fix/**"
+  - "schemas/agent-fix/**"
+  - "installer/install.sh"
+  - "installer/uninstall.sh"
+
+# Anything under these areas that is not listed in allowed_exceptions is denied (deny by default
+# for unrecognized files in workflow and release areas).
+restricted_areas:
+  - ".github/**"
+  - "scripts/**"
+  - "installer/**"
+  - "schemas/**"
+allowed_exceptions: []

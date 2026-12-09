@@ -2,7 +2,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["packages/*/test/**/*.test.ts", "installer/test/**/*.test.ts"],
+    include: [
+      "packages/*/test/**/*.test.ts",
+      "installer/test/**/*.test.ts",
+      "scripts/agent-fix/test/**/*.test.mjs",
+    ],
     exclude: ["packages/vscode/test/**", "**/node_modules/**"],
     testTimeout: 60_000,
     hookTimeout: 60_000,

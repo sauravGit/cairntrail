@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sauravgit.github.io/cairntrail/schemas/agent-fix/review.v1.schema.json",
+  "title": "agent-fix review verdict, version 1",
+  "description": "The only output the Reviewer may produce. Anything else is a failed review, never an approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["head_sha", "round", "verdict", "findings"],
+  "properties": {
+    "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "round": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "verdict": { "enum": ["approve", "request_changes"] },
+    "findings": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "path", "claim", "evidence", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F[0-9]{1,3}$" },
+          "severity": { "enum": ["blocker", "major", "minor"] },
+          "path": { "type": "string", "maxLength": 300 },
+          "claim": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "evidence": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "status": { "enum": ["open", "resolved"] }
+        }
+      }
+    }
+  }
+}

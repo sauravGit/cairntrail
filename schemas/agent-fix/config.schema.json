@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sauravgit.github.io/cairntrail/schemas/agent-fix/config.schema.json",
+  "title": "agent-fix configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "trigger_label",
+    "needs_human_label",
+    "pr_label",
+    "rejected_labels",
+    "branch_prefix",
+    "limits",
+    "blocking_severities",
+    "models",
+    "protected_paths",
+    "restricted_areas",
+    "allowed_exceptions"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "trigger_label": { "$ref": "#/$defs/label" },
+    "needs_human_label": { "$ref": "#/$defs/label" },
+    "pr_label": { "$ref": "#/$defs/label" },
+    "rejected_labels": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/label" },
+      "uniqueItems": true
+    },
+    "branch_prefix": { "type": "string", "pattern": "^[a-z0-9][a-z0-9/_-]*[/-]$" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_rounds", "max_changed_files", "max_changed_lines"],
+      "properties": {
+        "max_rounds": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "max_changed_files": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "max_changed_lines": { "type": "integer", "minimum": 1, "maximum": 2000 }
+      }
+    },
+    "blocking_severities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["blocker", "major", "minor"] },
+      "uniqueItems": true
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixer", "reviewer"],
+      "properties": {
+        "fixer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["family", "id", "max_turns", "max_budget_usd", "evidence"],
+          "properties": {
+            "family": { "$ref": "#/$defs/family" },
+            "id": { "$ref": "#/$defs/modelId" },
+            "max_turns": { "type": "integer", "minimum": 1, "maximum": 200 },
+            "max_budget_usd": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+            "evidence": { "type": "string", "minLength": 20 }
+          }
+        },
+        "reviewer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["family", "id", "evidence"],
+          "properties": {
+            "family": { "$ref": "#/$defs/family" },
+            "id": { "$ref": "#/$defs/modelId" },
+            "max_budget_note": { "type": "string" },
+            "evidence": { "type": "string", "minLength": 20 }
+          }
+        }
+      }
+    },
+    "protected_paths": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/glob" },
+      "uniqueItems": true
+    },
+    "restricted_areas": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/glob" },
+      "uniqueItems": true
+    },
+    "allowed_exceptions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/glob" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:-]*$"
+    },
+    "family": { "enum": ["anthropic", "google", "openai"] },
+    "modelId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,80}$" },
+    "glob": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\\\\\u0000-\\u001f\"]+$"
+    }
+  }
+}
