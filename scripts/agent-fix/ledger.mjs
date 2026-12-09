@@ -3,7 +3,7 @@
 // Everything is passed through scrub() first; no prompts or model transcripts are stored.
 import { validateAgainst } from "./config.mjs";
 
-const SECRET_PATTERNS = [
+export const SECRET_PATTERNS = [
   /sk-ant-[A-Za-z0-9_-]{8,}/g,
   /AIza[0-9A-Za-z_-]{20,}/g,
   /gh[pousr]_[A-Za-z0-9]{20,}/g,

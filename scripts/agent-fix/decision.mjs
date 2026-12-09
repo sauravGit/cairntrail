@@ -91,3 +91,27 @@ export function decide({ reviewText, expected, verifyPassed, prior = [], config 
   const approve = review.verdict === "approve" && openBlocking.length === 0 && !unaccounted.length;
   return { outcome: approve ? "approve" : "request_changes", reasons, findings, openBlocking };
 }
+
+/**
+ * The Fixer's per-finding answers, reduced to what the Reviewer may see: an id of a finding that
+ * is open, a kind, and capped evidence. Everything else the Fixer wrote is dropped (goldfish rule).
+ */
+export function sanitizeAnswers(raw, priorFindings) {
+  let value;
+  try {
+    value = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(value)) return [];
+  const open = new Set(priorFindings.filter((f) => f.status === "open").map((f) => f.id));
+  const seen = new Set();
+  const out = [];
+  for (const a of value) {
+    if (!a || typeof a !== "object" || !open.has(a.id) || seen.has(a.id)) continue;
+    if (a.kind !== "changed" && a.kind !== "disputed") continue;
+    seen.add(a.id);
+    out.push({ id: a.id, kind: a.kind, evidence: String(a.evidence ?? "").slice(0, 1500) });
+  }
+  return out;
+}
