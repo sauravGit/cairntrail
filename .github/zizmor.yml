@@ -1,0 +1,5 @@
+rules:
+  # Suggests "$/.github/workflows/x.yml" for local reusable workflows. That syntax is not
+  # verified against GitHub's docs or accepted by actionlint, so "./" stays.
+  self-repository:
+    disable: true
