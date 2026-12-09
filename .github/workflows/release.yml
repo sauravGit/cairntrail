@@ -15,6 +15,13 @@ on:
       tag:
         type: string
         required: true
+    secrets:
+      VSCE_PAT:
+        required: false
+      OVSX_PAT:
+        required: false
+      HOMEBREW_TAP_TOKEN:
+        required: false
   # Rebuilds an existing tag with the workflow from the branch it is dispatched on. The
   # source is still checked out at the tag.
   workflow_dispatch:
@@ -56,7 +63,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
       - name: Native architecture only (no Rosetta)
         run: |
           test "$(uname -m)" = "$( [ ${{ matrix.arch }} = arm64 ] && echo arm64 || echo x86_64 )"
@@ -72,8 +79,8 @@ jobs:
       - run: pnpm test
       - name: Smoke test the packaged CLI on this architecture
         run: |
-          mkdir -p "$RUNNER_TEMP/x" && tar -xzf release/cairntrail-*-darwin-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP/x"
-          "$RUNNER_TEMP"/x/*/bin/cairntrail version
+          mkdir -p "$RUNNER_TEMP/x" && tar -xzf "release/cairntrail-"*"-darwin-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/x"
+          for bin in "$RUNNER_TEMP"/x/*/bin/cairntrail; do "$bin" version; done
       # GitHub stores attestations only for public repositories on personal accounts. A draft
       # built while the repository is private is unattested; install.sh refuses it, so rebuild
       # the tag with workflow_dispatch after the repository is public.
@@ -113,7 +120,7 @@ jobs:
           mkdir -p release
           cp out/release/* release/
           cp out/packages/vscode/*.vsix release/
-          (cd release && shasum -a 256 *.tar.gz *.vsix install.sh uninstall.sh > checksums.txt && cat checksums.txt)
+          (cd release && shasum -a 256 ./*.tar.gz ./*.vsix install.sh uninstall.sh > checksums.txt && cat checksums.txt)
       - name: SBOM (SPDX)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -141,7 +148,8 @@ jobs:
       - name: Sign release assets (Sigstore, keyless)
         run: |
           cd release
-          for f in *.tar.gz *.vsix install.sh uninstall.sh checksums.txt; do
+          for f in ./*.tar.gz ./*.vsix install.sh uninstall.sh checksums.txt; do
+            f="${f#./}"
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
           ls -1 *.sigstore.json
@@ -185,6 +193,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+          package-manager-cache: false
       - run: npx --yes @vscode/vsce@4.1.1 publish --packagePath release/*.vsix
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
@@ -202,6 +211,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+          package-manager-cache: false
       - run: npx --yes ovsx@1.4.0 publish release/*.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
