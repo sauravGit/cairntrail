@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/sauravGit/cairntrail/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **site:** give diagram edge labels AA contrast in the dark theme ([af681ea](https://github.com/sauravGit/cairntrail/commit/af681eaac4c75cfca2cc1e2d884dd808271287bf))
+
 ## [0.2.0](https://github.com/sauravGit/cairntrail/compare/v0.1.2...v0.2.0) (2026-12-09)
 
 
