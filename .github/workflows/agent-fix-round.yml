@@ -1,0 +1,415 @@
+name: Agent fix round
+
+# One fix-review round, called up to three times in sequence by agent-fix.yml (ADR 0009).
+#
+#   fixer    Claude proposes a patch. Holds the Anthropic key only; contents: read; no push.
+#   verify   Deterministic, no model, no secrets: path policy, size caps, secret scan, apply,
+#            lint, typecheck, build, tests. Runs the patch's own code, so it holds nothing.
+#   reviewer A different model family (Gemini) reviews the exact commit with fresh context.
+#            Holds the Gemini key only; read-only tools.
+#   decide   Trusted job: validates the verdict, enforces head_sha and round, picks the next step.
+#
+# Trusted scripts always run from a checkout of the base commit that the patch has not touched.
+# Untrusted text (issue, patch, model output) reaches steps only as files or as action inputs,
+# never inside a shell command or a workflow expression that becomes shell.
+
+on:
+  workflow_call:
+    inputs:
+      issue:
+        description: Issue number
+        required: true
+        type: number
+      round:
+        description: Round number, starting at 1
+        required: true
+        type: number
+      prev_round:
+        description: The round before this one (0 for the first); expressions cannot subtract
+        required: true
+        type: number
+      base_sha:
+        description: Commit the patch is proposed against
+        required: true
+        type: string
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+      GEMINI_API_KEY:
+        required: true
+    outputs:
+      action:
+        description: publish, next_round, needs_human, reject or fail_closed
+        value: ${{ jobs.decide.outputs.action }}
+      reason:
+        value: ${{ jobs.decide.outputs.reason }}
+      head_sha:
+        value: ${{ jobs.verify.outputs.head_sha }}
+
+permissions: {}
+
+env:
+  # Every job runs on the base commit; a patch is only ever data until a verify step applies it.
+  BASE_SHA: ${{ inputs.base_sha }}
+  ROUND: ${{ inputs.round }}
+  ISSUE: ${{ inputs.issue }}
+
+jobs:
+  fixer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: agent-fix-fixer
+    permissions:
+      contents: read
+    outputs:
+      produced: ${{ steps.patch.outputs.produced }}
+    env:
+      # Strips credentials from the environment of the commands the agent runs.
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Issue and earlier rounds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: af-issue
+          path: ${{ runner.temp }}/in
+          merge-multiple: true
+      - name: Previous round state
+        if: ${{ inputs.round > 1 }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: af-state-${{ inputs.prev_round }}
+          path: ${{ runner.temp }}/prev
+      # Prepared before the agent runs, from the base checkout, so the agent cannot alter it.
+      - name: Prepare the prompt and model settings
+        id: prep
+        env:
+          IN: ${{ runner.temp }}/in
+          PREV: ${{ runner.temp }}/prev
+          OUT: ${{ runner.temp }}/prompt.txt
+          RATIONALE: ${{ runner.temp }}/rationale.json
+        run: |
+          node scripts/agent-fix/cli.mjs config-outputs
+          if [ "$ROUND" -gt 1 ]; then
+            git apply "$PREV/patch.diff"
+            prior="$PREV/findings.json"
+            vlog="$PREV/verify-log.txt"
+          else
+            prior=/dev/null
+            vlog=/dev/null
+          fi
+          node scripts/agent-fix/cli.mjs prompt fixer --issue "$IN/issue.json" \
+            --round "$ROUND" --prior "$prior" --verify-log "$vlog" \
+            --rationale "$RATIONALE" --out "$OUT"
+      - id: agent
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The read-only workflow token: the action must not obtain a write token.
+          github_token: ${{ github.token }}
+          allow_fork_prs: "false"
+          track_progress: "false"
+          display_report: "false"
+          show_full_output: "false"
+          prompt: ${{ steps.prep.outputs.prompt_text }}
+          claude_args: >-
+            --model ${{ steps.prep.outputs.fixer_model }}
+            --max-turns ${{ steps.prep.outputs.fixer_max_turns }}
+            --max-budget-usd ${{ steps.prep.outputs.fixer_max_budget }}
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(pnpm lint:*),Bash(pnpm typecheck:*),Bash(pnpm build:*),Bash(npx vitest run:*),Bash(git status:*),Bash(git diff:*)"
+            --disallowedTools "WebFetch,WebSearch"
+      # Only git runs after the agent step, and without anything from the tree's config.
+      - name: Collect the patch
+        id: patch
+        env:
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_CONFIG_GLOBAL: /dev/null
+          OUT: ${{ runner.temp }}/out
+          RATIONALE_SRC: ${{ runner.temp }}/rationale.json
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          mkdir -p "$OUT"
+          git add -A
+          git -c core.fsmonitor=false -c diff.external= diff --cached --no-ext-diff --no-textconv --binary HEAD > "$OUT/patch.diff"
+          if [ -s "$OUT/patch.diff" ]; then echo "produced=true" >> "$GITHUB_OUTPUT"; else echo "produced=false" >> "$GITHUB_OUTPUT"; fi
+          cp "$RATIONALE_SRC" "$OUT/rationale.json" 2>/dev/null || echo "[]" > "$OUT/rationale.json"
+          if [ -n "${EXECUTION_FILE:-}" ] && [ -f "$EXECUTION_FILE" ]; then cp "$EXECUTION_FILE" "$OUT/execution.json"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: af-fixer-${{ inputs.round }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  verify:
+    needs: fixer
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+      head_sha: ${{ steps.commit.outputs.head_sha }}
+    steps:
+      - name: Trusted scripts (base commit, never patched)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Working tree for the patch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          path: work
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: trusted/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: trusted/.node-version
+      - name: Install trusted tooling (no lifecycle scripts)
+        working-directory: trusted
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: af-fixer-${{ inputs.round }}
+          path: art
+      - name: Path policy, size caps and secret scan
+        id: policy
+        run: node trusted/scripts/agent-fix/cli.mjs policy --patch art/patch.diff --out art/policy.json
+      - name: Apply as one deterministic commit
+        id: commit
+        if: ${{ steps.policy.outputs.policy_ok == 'true' }}
+        working-directory: work
+        env:
+          GIT_AUTHOR_NAME: agent-fix
+          GIT_AUTHOR_EMAIL: agent-fix@users.noreply.github.com
+          GIT_COMMITTER_NAME: agent-fix
+          GIT_COMMITTER_EMAIL: agent-fix@users.noreply.github.com
+          GIT_AUTHOR_DATE: "2000-01-01T00:00:00Z"
+          GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z"
+        run: |
+          git apply --check ../art/patch.diff
+          git apply ../art/patch.diff
+          git add -A
+          git -c commit.gpgsign=false commit -q -m "agent-fix: proposed fix for #$ISSUE"
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Install the patched tree
+        id: install
+        if: ${{ steps.commit.outcome == 'success' }}
+        working-directory: work
+        continue-on-error: true
+        run: pnpm install --frozen-lockfile 2>&1 | tail -n 60 > ../art/log-install.txt; exit "${PIPESTATUS[0]}"
+      - name: Fetch the pinned engine
+        if: ${{ steps.install.outcome == 'success' }}
+        working-directory: work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/fetch-deja.mjs
+      - name: Lint
+        id: lint
+        if: ${{ steps.install.outcome == 'success' }}
+        working-directory: work
+        continue-on-error: true
+        run: pnpm lint 2>&1 | tail -n 80 > ../art/log-lint.txt; exit "${PIPESTATUS[0]}"
+      - name: Typecheck
+        id: typecheck
+        if: ${{ steps.install.outcome == 'success' }}
+        working-directory: work
+        continue-on-error: true
+        run: pnpm typecheck 2>&1 | tail -n 80 > ../art/log-typecheck.txt; exit "${PIPESTATUS[0]}"
+      - name: Build
+        id: build
+        if: ${{ steps.install.outcome == 'success' }}
+        working-directory: work
+        continue-on-error: true
+        run: pnpm build 2>&1 | tail -n 80 > ../art/log-build.txt; exit "${PIPESTATUS[0]}"
+      - name: Test
+        id: test
+        if: ${{ steps.build.outcome == 'success' }}
+        working-directory: work
+        continue-on-error: true
+        run: pnpm test 2>&1 | tail -n 120 > ../art/log-test.txt; exit "${PIPESTATUS[0]}"
+      - name: Record the result
+        id: gate
+        env:
+          POLICY_OK: ${{ steps.policy.outputs.policy_ok }}
+          COMMIT: ${{ steps.commit.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          TEST: ${{ steps.test.outcome }}
+        run: node trusted/scripts/agent-fix/cli.mjs verify-record --dir art
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: af-verify-${{ inputs.round }}
+          path: art
+          retention-days: 14
+
+  reviewer:
+    needs: verify
+    if: ${{ needs.verify.outputs.proceed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: agent-fix-reviewer
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: af-issue
+          path: ${{ runner.temp }}/in
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: af-fixer-${{ inputs.round }}
+          path: ${{ runner.temp }}/fixer
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: af-verify-${{ inputs.round }}
+          path: ${{ runner.temp }}/verify
+          merge-multiple: true
+      - name: Previous round state
+        if: ${{ inputs.round > 1 }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: af-state-${{ inputs.prev_round }}
+          path: ${{ runner.temp }}/prev
+      # The Reviewer's whole context: issue, patch, verification summary, its own earlier
+      # findings, and only the id-keyed answers to them. No Fixer reasoning (goldfish rule).
+      - name: Build the review prompt
+        id: prep
+        env:
+          T: ${{ runner.temp }}
+          HEAD_SHA: ${{ needs.verify.outputs.head_sha }}
+        run: |
+          node scripts/agent-fix/cli.mjs config-outputs
+          if [ "$ROUND" -gt 1 ]; then
+            prior="$T/prev/findings.json"
+            node scripts/agent-fix/cli.mjs answers --in "$T/fixer/rationale.json" --prior "$prior" --out "$T/answers.json"
+          else
+            prior=/dev/null
+            echo "[]" > "$T/answers.json"
+          fi
+          node scripts/agent-fix/cli.mjs prompt reviewer --issue "$T/in/issue.json" \
+            --patch "$T/fixer/patch.diff" --head "$HEAD_SHA" --round "$ROUND" \
+            --prior "$prior" --answers "$T/answers.json" \
+            --verify-log "$T/verify/verify-log.txt" --out "$T/prompt.txt"
+      - name: Apply the verified patch for reading
+        env:
+          PATCH: ${{ runner.temp }}/fixer/patch.diff
+        run: git apply "$PATCH"
+      - name: Review (read-only tools, fresh context)
+        id: gemini
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ steps.prep.outputs.reviewer_model }}
+          gemini_cli_version: "0.73.0"
+          prompt: ${{ steps.prep.outputs.prompt_text }}
+          settings: |-
+            {
+              "tools": { "core": ["read_file", "read_many_files", "glob", "grep_search", "list_directory"] },
+              "telemetry": { "enabled": false },
+              "general": { "disableAutoUpdate": true }
+            }
+      - name: Keep the raw answer
+        env:
+          RESPONSE: ${{ steps.gemini.outputs.summary }}
+          OUT: ${{ runner.temp }}/review
+        run: |
+          mkdir -p "$OUT"
+          printf '%s' "$RESPONSE" > "$OUT/review.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: af-review-${{ inputs.round }}
+          path: ${{ runner.temp }}/review
+          retention-days: 14
+
+  decide:
+    needs: [fixer, verify, reviewer]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      action: ${{ steps.next.outputs.action }}
+      reason: ${{ steps.next.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: af-*-${{ inputs.round }}
+          path: ${{ runner.temp }}/round
+          merge-multiple: true
+      - name: Previous round findings
+        if: ${{ inputs.round > 1 }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: af-state-${{ inputs.prev_round }}
+          path: ${{ runner.temp }}/prev
+      - name: Decide
+        id: next
+        env:
+          T: ${{ runner.temp }}
+          HEAD_SHA: ${{ needs.verify.outputs.head_sha }}
+          REVIEWER_RAN: ${{ needs.reviewer.result == 'success' }}
+        run: |
+          mkdir -p "$T/state"
+          r="$T/round"
+          # Missing files (fixer produced nothing, verify skipped) read as empty or failed.
+          [ -f "$r/policy.json" ] || echo '{"ok":false}' > "$r/policy.json"
+          [ -f "$r/verify.json" ] || echo '{"passed":false,"checks":{}}' > "$r/verify.json"
+          if [ "$ROUND" -gt 1 ]; then prior="$T/prev/findings.json"; else prior=/dev/null; fi
+          head="${HEAD_SHA:-0000000000000000000000000000000000000000}"
+          review_args=()
+          if [ "$REVIEWER_RAN" = "true" ] && [ -f "$r/review.txt" ]; then review_args=(--review "$r/review.txt"); fi
+          node scripts/agent-fix/cli.mjs decide "${review_args[@]}" --head "$head" --round "$ROUND" \
+            --verify "$r/verify.json" --prior "$prior" --out "$T/state/decision.json"
+          node scripts/agent-fix/cli.mjs next --policy "$r/policy.json" --decision "$T/state/decision.json" \
+            --round "$ROUND" --reviewer-ran "$REVIEWER_RAN" --out "$T/state/next.json"
+          node scripts/agent-fix/cli.mjs round-record --policy "$r/policy.json" --decision "$T/state/decision.json" \
+            --verify "$r/verify.json" --head "$head" --round "$ROUND" --reviewer-ran "$REVIEWER_RAN" \
+            --in "$r/execution.json" --out "$T/state/round.json"
+          node scripts/agent-fix/cli.mjs findings --decision "$T/state/decision.json" --out "$T/state/findings.json"
+          cp "$r/patch.diff" "$T/state/patch.diff" 2>/dev/null || : > "$T/state/patch.diff"
+          cp "$r/verify-log.txt" "$T/state/verify-log.txt" 2>/dev/null || : > "$T/state/verify-log.txt"
+          cp "$r/verify.json" "$T/state/verify.json"
+          cp "$r/policy.json" "$T/state/policy.json"
+          echo "$head" > "$T/state/head_sha.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: af-state-${{ inputs.round }}
+          path: ${{ runner.temp }}/state
+          retention-days: 30
