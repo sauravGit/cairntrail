@@ -29,11 +29,10 @@ class Cairntrail < Formula
   depends_on :macos
   depends_on "node"
 
-  on_arm do
+  if Hardware::CPU.arm?
     url "${url("arm64")}"
     sha256 "${sums[asset("arm64")]}"
-  end
-  on_intel do
+  else
     url "${url("amd64")}"
     sha256 "${sums[asset("amd64")]}"
   end

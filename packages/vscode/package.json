@@ -11,6 +11,10 @@
     "type": "git",
     "url": "https://github.com/sauravGit/cairntrail.git"
   },
+  "bugs": {
+    "url": "https://github.com/sauravGit/cairntrail/issues"
+  },
+  "homepage": "https://sauravgit.github.io/cairntrail/",
   "engines": {
     "vscode": "^1.101.0"
   },
