@@ -56,8 +56,14 @@ describe("MCP server", () => {
     const r = text(await copilot.callTool({ name: "cairntrail_refresh", arguments: {} }));
     expect(r).toContain("cache with LRU");
     expect(r).toMatch(/Receipt: [0-9a-f-]{36} \(consumer copilot-chat, ledger rev 0 -> 1\)/);
-    const again = text(await copilot.callTool({ name: "cairntrail_refresh", arguments: {} }));
-    expect(again).toContain("Nothing new in the ledger");
+    // A second tab on the same consumer has its own position: without `since` it sees all.
+    const otherTab = text(await copilot.callTool({ name: "cairntrail_refresh", arguments: {} }));
+    expect(otherTab).toContain("Changed since this conversation last refreshed (rev 0 -> 1)");
+    expect(otherTab).toContain("since=1");
+    const again = text(
+      await copilot.callTool({ name: "cairntrail_refresh", arguments: { since: 1 } }),
+    );
+    expect(again).toContain("No new publications.");
     const s = text(
       await copilot.callTool({
         name: "cairntrail_search",

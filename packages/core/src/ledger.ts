@@ -194,12 +194,15 @@ export function acquire(
   dirs: ProjectDirs,
   consumer: string,
   now: () => Date = () => new Date(),
+  since?: number,
 ): AcquireResult {
   return withLock(dirs.lock, () => {
     const pubs = readLedger(dirs);
     const consumers = readConsumers(dirs);
-    const fromRev = consumers[consumer]?.acquiredRev ?? 0;
     const toRev = pubs.at(-1)?.rev ?? 0;
+    // A caller that knows its own conversation passes `since`; otherwise the consumer's
+    // last acquired revision is used. Never beyond the ledger head.
+    const fromRev = Math.min(since ?? consumers[consumer]?.acquiredRev ?? 0, toRev);
     const allItems = resolveItems(project, pubs);
     const newItems = allItems.filter((r) => r.item.rev > fromRev);
     const receipt = makeReceipt(
@@ -221,6 +224,23 @@ export function acquire(
     writeJsonAtomic(dirs.consumers, consumers);
     return { consumer, fromRev, toRev, newItems, allItems, receipt };
   });
+}
+
+/** Records which exact text was returned for an acquire receipt. Append-only, like the rest. */
+export function recordDelivery(
+  dirs: ProjectDirs,
+  acq: AcquireResult,
+  handoffSha256: string,
+  now: () => Date = () => new Date(),
+): Receipt {
+  const receipt: Receipt = {
+    ...makeReceipt("deliver", acq.consumer, acq.receipt.projectId, acq.fromRev, acq.toRev, [], now),
+    itemsHash: acq.receipt.itemsHash,
+    ofReceipt: acq.receipt.id,
+    handoffSha256,
+  };
+  withLock(dirs.lock, () => appendLine(dirs.receipts, JSON.stringify(receipt)));
+  return receipt;
 }
 
 export function readReceipts(dirs: ProjectDirs, limit = 200): Receipt[] {

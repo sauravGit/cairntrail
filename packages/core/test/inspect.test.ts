@@ -1,5 +1,16 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CHECKPOINT, inspect, publishItem, refresh, TRANSCRIPT } from "../src/service.js";
+import { sha256 } from "../src/ledger.js";
+import { projectDirs } from "../src/paths.js";
+import {
+  CHECKPOINT,
+  inspect,
+  publishItem,
+  readReceipts,
+  refresh,
+  TRANSCRIPT,
+} from "../src/service.js";
 import { claudeSession, copilotSession, register, sandbox } from "./helpers.js";
 
 describe("inspect and record labels", () => {
@@ -47,5 +58,55 @@ describe("inspect and record labels", () => {
     const r = refresh(a, "copilot-chat", { env: sb.env, roots: sb.roots, engine: null });
     expect(r.handoff).toContain(`## Rejected approaches ${CHECKPOINT}`);
     expect(r.handoff).toContain(`Sections marked ${TRANSCRIPT}`);
+  });
+});
+
+describe("refresh by conversation, stale claims and delivery receipts", () => {
+  it("two conversations on one consumer each see everything as new, and since narrows it", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    publishItem(a, "claude-code", { kind: "decision", text: "token bucket" }, sb.env);
+    const o = { env: sb.env, roots: sb.roots, engine: null, since: 0 };
+    const first = refresh(a, "copilot-chat", o);
+    const second = refresh(a, "copilot-chat", o);
+    expect(first.acquire.newItems).toHaveLength(1);
+    expect(second.acquire.newItems).toHaveLength(1);
+    const later = refresh(a, "copilot-chat", { ...o, since: first.acquire.toRev });
+    expect(later.acquire.newItems).toHaveLength(0);
+    expect(later.handoff).toContain(`since=${later.acquire.toRev}`);
+  });
+
+  it("does not say nothing changed when a cited file changed", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const file = join(a.root, "limits.ts");
+    writeFileSync(file, "export const burst = 10;\n");
+    publishItem(
+      a,
+      "claude-code",
+      { kind: "decision", text: "burst 10", files: ["limits.ts"] },
+      sb.env,
+    );
+    const o = { env: sb.env, roots: sb.roots, engine: null };
+    refresh(a, "copilot-chat", o);
+    writeFileSync(file, "export const burst = 99;\n");
+    const r = refresh(a, "copilot-chat", o);
+    expect(r.handoff).toContain("No new publications.");
+    expect(r.handoff).toContain("stale or superseded now; rev 1");
+    expect(r.handoff).not.toContain("Nothing new in the ledger");
+  });
+
+  it("pins the exact returned text in a delivery receipt", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    publishItem(a, "claude-code", { kind: "note", text: "n" }, sb.env);
+    const r = refresh(a, "copilot-chat", { env: sb.env, roots: sb.roots, engine: null });
+    const dirs = projectDirs(a.id, sb.env);
+    const delivery = readReceipts(dirs).find((x) => x.kind === "deliver");
+    expect(delivery?.ofReceipt).toBe(r.receipt.id);
+    expect(delivery?.handoffSha256).toBe(sha256(r.handoff));
+    const returned = inspect(a, sb.env).returned[0];
+    expect(returned?.handoffSha256).toBe(sha256(r.handoff));
+    expect(returned?.deliveryReceiptId).toBe(delivery?.id);
   });
 });

@@ -69,7 +69,7 @@ export type Publication = z.infer<typeof Publication>;
 
 export const Receipt = z.object({
   profile: z.literal(PROFILE_VERSION),
-  kind: z.enum(["publish", "acquire"]),
+  kind: z.enum(["publish", "acquire", "deliver"]),
   consumer: z.string(),
   projectId: z.string(),
   fromRev: z.number().int().nonnegative(),
@@ -77,6 +77,10 @@ export const Receipt = z.object({
   itemsHash: z.string(),
   at: z.string(),
   id: z.string(),
+  /** deliver only: the acquire receipt this delivery belongs to. */
+  ofReceipt: z.string().optional(),
+  /** deliver only: SHA-256 of the exact handoff text returned to the consumer. */
+  handoffSha256: z.string().optional(),
 });
 export type Receipt = z.infer<typeof Receipt>;
 
