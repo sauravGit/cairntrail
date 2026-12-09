@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sauravgit.github.io/cairntrail/schemas/agent-fix/ledger.v1.schema.json",
+  "title": "agent-fix run ledger, version 1",
+  "description": "Audit record of one run. Holds no secrets and no raw prompts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "issue", "run", "models", "actions", "base_sha", "rounds", "decision"],
+  "properties": {
+    "version": { "const": 1 },
+    "issue": { "type": "integer", "minimum": 1 },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "attempt"],
+      "properties": { "id": { "type": "string" }, "attempt": { "type": "integer", "minimum": 1 } }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixer", "reviewer"],
+      "properties": {
+        "fixer": { "$ref": "#/$defs/model" },
+        "reviewer": { "$ref": "#/$defs/model" }
+      }
+    },
+    "actions": {
+      "type": "object",
+      "description": "Third-party action name to the commit SHA it ran at.",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+    },
+    "base_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["round", "head_sha", "verify", "review_status"],
+        "properties": {
+          "round": { "type": "integer", "minimum": 1 },
+          "head_sha": { "type": ["string", "null"] },
+          "patch_sha256": { "type": ["string", "null"] },
+          "changed_files": { "type": "integer", "minimum": 0 },
+          "changed_lines": { "type": "integer", "minimum": 0 },
+          "verify": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["passed", "checks"],
+            "properties": {
+              "passed": { "type": "boolean" },
+              "checks": {
+                "type": "object",
+                "additionalProperties": { "enum": ["passed", "failed", "skipped"] }
+              }
+            }
+          },
+          "review_status": {
+            "enum": ["approved", "changes_requested", "invalid", "unavailable", "not_run"]
+          },
+          "findings": { "type": "array", "items": { "type": "object" } },
+          "cost_estimate_usd": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "reason"],
+      "properties": {
+        "outcome": {
+          "enum": ["pr_opened", "needs_human", "rejected", "failed_closed", "cancelled"]
+        },
+        "reason": { "type": "string" },
+        "pr": { "type": ["integer", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "id"],
+      "properties": { "family": { "type": "string" }, "id": { "type": "string" } }
+    }
+  }
+}
