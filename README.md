@@ -137,7 +137,7 @@ or Microsoft.
 A maintainer can label a small issue `minor`. A Claude Fixer proposes a patch, a Gemini
 Reviewer from a different model family reviews the exact commit with fresh context, and only an
 approved commit becomes a pull request that a person reviews and merges. Off until you add API
-keys and a GitHub App; see [the agent-fix docs](docs/contributing/agent-fix.md) and the
+keys and a GitHub App; see [the pipeline page](docs/contributing/agent-fix-pipeline.md) (design, flow chart and a replay) and the
 [setup checklist](docs/contributing/agent-fix-setup.md).
 
 ## Star history
