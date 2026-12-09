@@ -3,7 +3,8 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub's private vulnerability
-reporting: open the repository's **Security** tab and choose **Report a vulnerability**.
+reporting: <https://github.com/sauravGit/cairntrail/security/advisories/new> (the
+repository's **Security** tab, **Report a vulnerability**).
 Do not open a public issue for security problems.
 
 You can expect an acknowledgement within 7 days. Fixes are released as patch
@@ -23,7 +24,7 @@ the installer and uninstaller (checksum or signature bypass, unexpected file
 changes), and supply-chain issues in release artifacts.
 
 Out of scope: secrets that have no recognizable shape (pattern redaction is a floor,
-see [docs/security.md](site/src/content/docs/security.md)), and anything that requires an attacker
+see [docs/security.md](docs/security.md)), and anything that requires an attacker
 who can already run code as your user.
 
 ## Data handling summary
