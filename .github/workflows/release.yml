@@ -74,7 +74,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/x" && tar -xzf release/cairntrail-*-darwin-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP/x"
           "$RUNNER_TEMP"/x/*/bin/cairntrail version
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      # GitHub stores attestations only for public repositories on personal accounts. A draft
+      # built while the repository is private is unattested; install.sh refuses it, so rebuild
+      # the tag with workflow_dispatch after the repository is public.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/cairntrail-*-darwin-${{ matrix.arch }}.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -117,7 +121,11 @@ jobs:
           format: spdx-json
           output-file: release/cairntrail.spdx.json
           upload-artifact: false
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      # GitHub stores attestations only for public repositories on personal accounts. A draft
+      # built while the repository is private is unattested; install.sh refuses it, so rebuild
+      # the tag with workflow_dispatch after the repository is public.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release/*.vsix
