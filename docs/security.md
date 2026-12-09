@@ -71,6 +71,23 @@ Transcript text can contain prompt injection. Handoffs label quoted transcript c
 and the Claude skill says to treat it as data. That reduces, but cannot remove, the risk that an
 agent follows instructions embedded in an earlier conversation.
 
+## Verifying a release
+
+Each release asset (tarballs, extension, installer scripts, `checksums.txt`) has a keyless
+Sigstore bundle next to it, `<file>.sigstore.json`, and GitHub build-provenance attestations
+for the extension, scripts and checksums. To verify a download without trusting GitHub's UI:
+
+```sh
+cosign verify-blob --bundle cairntrail-X.Y.Z-darwin-arm64.tar.gz.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/sauravGit/cairntrail/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  cairntrail-X.Y.Z-darwin-arm64.tar.gz
+```
+
+`install.sh` also checks the SHA-256 in `checksums.txt` and, unless `--allow-unsigned` is given,
+the build-provenance attestation. Releases before the first one that carries `.sigstore.json`
+bundles are attested but not Sigstore-signed.
+
 ## Reporting vulnerabilities
 
 Use GitHub's private vulnerability reporting on the repository. See `SECURITY.md`.
