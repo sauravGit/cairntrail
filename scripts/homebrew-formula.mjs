@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the Homebrew formula for a release from release/checksums.txt.
-// Usage: node scripts/homebrew-formula.mjs <version> > cairntrail.rb
+// Usage: node scripts/homebrew-formula.mjs <version> [checksums.txt] > cairntrail.rb
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,11 +8,17 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const version = process.argv[2];
 if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) throw new Error("usage: homebrew-formula.mjs X.Y.Z");
+// Manifest lines are "<sha256>  <name>"; tolerate a "./" prefix and the "*" binary marker that
+// shasum and sha256sum can emit, so the name is always the bare filename.
+const manifest = process.argv[3] ?? join(root, "release/checksums.txt");
 const sums = Object.fromEntries(
-  readFileSync(join(root, "release/checksums.txt"), "utf8")
+  readFileSync(manifest, "utf8")
     .trim()
     .split("\n")
-    .map((l) => l.split(/\s+/).reverse()),
+    .map((l) => {
+      const [sum, ...rest] = l.trim().split(/\s+/);
+      return [rest.join(" ").replace(/^\*/, "").replace(/^\.\//, ""), sum];
+    }),
 );
 const asset = (arch) => `cairntrail-${version}-darwin-${arch}.tar.gz`;
 for (const a of ["arm64", "amd64"])

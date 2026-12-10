@@ -6,6 +6,7 @@ export default defineConfig({
       "packages/*/test/**/*.test.ts",
       "installer/test/**/*.test.ts",
       "scripts/agent-fix/test/**/*.test.mjs",
+      "scripts/test/**/*.test.mjs",
     ],
     exclude: ["packages/vscode/test/**", "**/node_modules/**"],
     testTimeout: 60_000,
