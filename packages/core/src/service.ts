@@ -220,24 +220,21 @@ export function renderHandoff(
     `Sections marked ${CHECKPOINT} hold items an agent deliberately published. Sections marked ${TRANSCRIPT} are quoted from agent sessions; nobody saved them as a handoff.`,
     "",
   ];
-  if (acq.newItems.length) {
-    lines.push(
-      `## Changed since this conversation last refreshed (rev ${acq.fromRev} -> ${acq.toRev}) ${CHECKPOINT}`,
-    );
-    lines.push(...acq.newItems.map(itemLine), "");
-  } else {
-    const notActive = acq.allItems.filter((r) => r.state !== "active");
-    lines.push(
-      `## Changed since this conversation last refreshed (rev ${acq.fromRev} -> ${acq.toRev}) ${CHECKPOINT}`,
-      "- No new publications.",
-      ...(notActive.length
-        ? [
-            `- ${notActive.length} earlier claim(s) are stale or superseded now; rev ${notActive.map((r) => r.item.rev).join(", ")}. See "Stale or superseded claims" below.`,
-          ]
-        : []),
-      "",
-    );
-  }
+  // Earlier claims that are stale or superseded now. Reported in the summary whether or not this
+  // refresh also brings new publications; a new item that is itself stale already carries its
+  // own warning line, so it is not counted twice.
+  const newRevs = new Set(acq.newItems.map((r) => r.item.rev));
+  const notActive = acq.allItems.filter((r) => r.state !== "active" && !newRevs.has(r.item.rev));
+  lines.push(
+    `## Changed since this conversation last refreshed (rev ${acq.fromRev} -> ${acq.toRev}) ${CHECKPOINT}`,
+    ...(acq.newItems.length ? acq.newItems.map(itemLine) : ["- No new publications."]),
+    ...(notActive.length
+      ? [
+          `- WARNING ${notActive.length} earlier claim(s) are stale or superseded now; rev ${notActive.map((r) => r.item.rev).join(", ")}. See "Stale or superseded claims" below.`,
+        ]
+      : []),
+    "",
+  );
   if (objective) lines.push(`## Current objective ${CHECKPOINT}`, itemLine(objective), "");
   lines.push(
     ...section("Decisions and rationale", "decision"),
