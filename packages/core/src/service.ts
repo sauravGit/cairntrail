@@ -297,6 +297,21 @@ export interface ReturnedHandoff {
   deliveryReceiptId?: string;
 }
 
+/** Whether a stored handoff is the text a delivery receipt pinned. */
+export type DeliveryCheck = "match" | "mismatch" | "unverified";
+
+/**
+ * Compares the stored handoff text with the hash recorded in its delivery receipt. The hash
+ * saved inside the handoff file itself is not evidence: it is written by the same step that
+ * writes the text, so an edited file can carry a matching hash.
+ */
+export function checkDelivery(h: ReturnedHandoff, receipts: Receipt[]): DeliveryCheck {
+  if (!h.deliveryReceiptId) return "unverified";
+  const receipt = receipts.find((r) => r.id === h.deliveryReceiptId && r.kind === "deliver");
+  if (!receipt?.handoffSha256) return "unverified";
+  return sha256(h.handoff) === receipt.handoffSha256 ? "match" : "mismatch";
+}
+
 /** The last context returned to each consumer. Whether the agent used it is not observable here. */
 export function returnedHandoffs(
   project: ProjectRecord,
@@ -343,7 +358,7 @@ export interface Inspection {
   freshness: Freshness;
   records: InspectRecord[];
   consumers: ConsumerState[];
-  returned: ReturnedHandoff[];
+  returned: (ReturnedHandoff & { delivery: DeliveryCheck })[];
 }
 
 /**
@@ -355,6 +370,7 @@ export function inspect(project: ProjectRecord, env: NodeJS.ProcessEnv = process
   const dirs = projectDirs(project.id, env);
   const admission = readAdmission(dirs);
   const pubs = readLedger(dirs);
+  const receipts = readReceipts(dirs);
   const records: InspectRecord[] = resolveItems(project, pubs).map((r) => ({
     record: "saved checkpoint",
     agent: r.item.agent,
@@ -381,6 +397,9 @@ export function inspect(project: ProjectRecord, env: NodeJS.ProcessEnv = process
     freshness: freshness(admission),
     records,
     consumers: Object.values(readConsumers(dirs)),
-    returned: returnedHandoffs(project, env),
+    returned: returnedHandoffs(project, env).map((h) => ({
+      ...h,
+      delivery: checkDelivery(h, receipts),
+    })),
   };
 }
