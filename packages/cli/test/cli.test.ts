@@ -148,6 +148,21 @@ describe("cli", () => {
     );
   });
 
+  it("inspect reports nothing for an empty handoff and only checkpoints for a checkpoint-only one", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "delta", "svc");
+    mkdirSync(root, { recursive: true });
+    await run("project", "add", root);
+    process.chdir(root);
+    await run("refresh", "--consumer", "copilot-chat", "--skip-ingest");
+    expect((await run("inspect")).out).toMatch(/contained: nothing/);
+    await run("publish", "--agent", "claude-code", "--kind", "note", "--text", "hello");
+    await run("refresh", "--consumer", "copilot-chat", "--skip-ingest");
+    const out = (await run("inspect")).out;
+    expect(out).toMatch(/contained: saved checkpoints\s/);
+    expect(out).not.toMatch(/contained:[^\n]*transcript evidence/);
+  });
+
   it("refuses to act outside a registered project and needs --yes to purge", async () => {
     const sb = useSandbox();
     process.chdir(sb.code);
