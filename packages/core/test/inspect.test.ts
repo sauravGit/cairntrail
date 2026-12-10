@@ -5,6 +5,7 @@ import { sha256 } from "../src/ledger.js";
 import { projectDirs } from "../src/paths.js";
 import {
   CHECKPOINT,
+  describeContents,
   inspect,
   publishItem,
   readReceipts,
@@ -173,6 +174,49 @@ describe("refresh by conversation, stale claims and delivery receipts", () => {
         .filter((l) => l && !l.includes('"kind":"deliver"'));
       writeFileSync(dirs.receipts, `${kept.join("\n")}\n`);
       expect(inspect(a, sb.env).returned[0]?.delivery).toBe("unverified");
+    });
+  });
+
+  describe("what a returned handoff contains", () => {
+    const o = (sb: ReturnType<typeof sandbox>) => ({ env: sb.env, roots: sb.roots, engine: null });
+
+    it("says nothing for an empty handoff even though its header names both labels", () => {
+      const sb = sandbox();
+      const a = register(sb, "alpha/app");
+      const r = refresh(a, "copilot-chat", o(sb));
+      expect(r.handoff).toContain(CHECKPOINT);
+      expect(r.handoff).toContain(TRANSCRIPT);
+      const h = inspect(a, sb.env).returned[0];
+      expect(h && describeContents(h)).toEqual([]);
+    });
+
+    it("reports only saved checkpoints for a checkpoint-only handoff", () => {
+      const sb = sandbox();
+      const a = register(sb, "alpha/app");
+      publishItem(a, "claude-code", { kind: "decision", text: "token bucket" }, sb.env);
+      refresh(a, "copilot-chat", o(sb));
+      const h = inspect(a, sb.env).returned[0];
+      expect(h && describeContents(h)).toEqual(["saved checkpoints"]);
+    });
+
+    it("reads files written before contents were stored by item lines and transcript headings", () => {
+      const header = `Sections marked ${CHECKPOINT} hold items. Sections marked ${TRANSCRIPT} are quoted.`;
+      expect(
+        describeContents({
+          handoff: `${header}\n## Changed ${CHECKPOINT}\n- No new publications.`,
+        }),
+      ).toEqual([]);
+      expect(
+        describeContents({
+          handoff: `${header}\n- [rev 1, Claude Code, 2026-01-01 00:00] x\n## Latest Claude Code session (abc, updated now) ${TRANSCRIPT}\nbody`,
+        }),
+      ).toEqual(["saved checkpoints", "transcript evidence"]);
+    });
+
+    it("does not count transcript text that merely quotes a label", () => {
+      expect(
+        describeContents({ handoff: `quoted: ${TRANSCRIPT} and ${CHECKPOINT} in a message` }),
+      ).toEqual([]);
     });
   });
 

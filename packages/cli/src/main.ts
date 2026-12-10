@@ -6,6 +6,7 @@ import {
   canonicalPath,
   DEJA_VERSION,
   dataHome,
+  describeContents,
   Engine,
   ItemKind,
   inspect,
@@ -277,10 +278,7 @@ export async function main(argv: string[]): Promise<number> {
       out("Last refresh per consumer (what each was given)");
       if (!i.returned.length) out("  no consumer has refreshed yet");
       for (const h of i.returned) {
-        const kinds = [
-          h.handoff.includes("[saved checkpoint]") ? "saved checkpoints" : "",
-          h.handoff.includes("[transcript evidence]") ? "transcript evidence" : "",
-        ].filter(Boolean);
+        const kinds = describeContents(h);
         out(
           `  ${h.consumer.padEnd(12)}  at ${h.returnedAt.slice(0, 19).replace("T", " ")}  rev ${h.receipt.fromRev} -> ${h.receipt.toRev}  receipt ${h.receipt.id}  contained: ${kinds.join(" + ") || "nothing"}  (${h.handoff.length} chars)`,
         );

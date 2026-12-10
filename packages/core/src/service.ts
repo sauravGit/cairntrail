@@ -154,7 +154,7 @@ export function refresh(
     : runIngest(project, { ...opts, actor: consumer });
   const acq = acquire(project, dirs, consumer, undefined, opts.since);
   const engine = opts.engine === undefined ? safeEngine(dirs) : opts.engine;
-  const handoff = renderHandoff(project, acq, admission, engine, consumer);
+  const { handoff, contents } = buildHandoff(project, acq, admission, engine, consumer);
   // Keep exactly what was returned to each consumer (one file per consumer, overwritten).
   // The receipt's itemsHash covers newly acquired items only, so the delivery receipt pins
   // the exact text that was returned.
@@ -166,6 +166,7 @@ export function refresh(
     handoff,
     handoffSha256: sha256(handoff),
     deliveryReceiptId: delivery.id,
+    contents,
   } satisfies ReturnedHandoff);
   logActivity(dirs, {
     type: "acquire",
@@ -197,6 +198,14 @@ function itemLine(r: ResolvedItem): string {
   return s;
 }
 
+/** What a handoff actually carries, as opposed to what its explanatory header mentions. */
+export interface HandoffContents {
+  /** Published items rendered in the handoff. */
+  checkpoints: number;
+  /** Quoted transcript sections rendered in the handoff. */
+  transcripts: number;
+}
+
 export function renderHandoff(
   project: ProjectRecord,
   acq: AcquireResult,
@@ -204,6 +213,17 @@ export function renderHandoff(
   engine: Engine | null,
   consumer: string,
 ): string {
+  return buildHandoff(project, acq, admission, engine, consumer).handoff;
+}
+
+export function buildHandoff(
+  project: ProjectRecord,
+  acq: AcquireResult,
+  admission: AdmissionReport | null,
+  engine: Engine | null,
+  consumer: string,
+): { handoff: string; contents: HandoffContents } {
+  let transcripts = 0;
   const active = acq.allItems.filter((r) => r.state !== "superseded");
   const section = (title: string, kind: string, items: ResolvedItem[] = active): string[] => {
     const rows = items.filter((r) => r.item.kind === kind);
@@ -266,6 +286,7 @@ export function renderHandoff(
         if (!latest) continue;
         const toHarness = ENGINE_HARNESS[consumer] ?? "claude";
         const body = engine.handoff(latest.id, toHarness);
+        transcripts += 1;
         lines.push(
           `## Latest ${AGENT_LABEL[agent] ?? agent} session (${latest.id.slice(0, 8)}, updated ${latest.updated}) ${TRANSCRIPT}`,
           clip(body, 3500),
@@ -276,7 +297,10 @@ export function renderHandoff(
       lines.push("## Transcript summary unavailable", `- ${(e as Error).message}`, "");
     }
   }
-  return redactText(lines.join("\n"));
+  return {
+    handoff: redactText(lines.join("\n")),
+    contents: { checkpoints: acq.allItems.length, transcripts },
+  };
 }
 
 function clip(s: string, n: number): string {
@@ -295,6 +319,28 @@ export interface ReturnedHandoff {
   /** SHA-256 of `handoff`, also recorded in the delivery receipt. */
   handoffSha256?: string;
   deliveryReceiptId?: string;
+  /** What the handoff carried when it was built. Absent in files written by older versions. */
+  contents?: HandoffContents;
+}
+
+/**
+ * Names the kinds of content a returned handoff carries. The explanatory header always mentions
+ * both labels, so the text is never searched for them as a whole: files without a stored
+ * `contents` are read by their item lines and transcript section headings only.
+ */
+export function describeContents(h: Pick<ReturnedHandoff, "handoff" | "contents">): string[] {
+  const c =
+    h.contents ??
+    ({
+      checkpoints: h.handoff.split("\n").filter((l) => l.startsWith("- [rev ")).length,
+      transcripts: h.handoff
+        .split("\n")
+        .filter((l) => l.startsWith("## Latest ") && l.endsWith(TRANSCRIPT)).length,
+    } satisfies HandoffContents);
+  return [
+    ...(c.checkpoints > 0 ? ["saved checkpoints"] : []),
+    ...(c.transcripts > 0 ? ["transcript evidence"] : []),
+  ];
 }
 
 /** Whether a stored handoff is the text a delivery receipt pinned. */
