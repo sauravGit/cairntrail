@@ -98,7 +98,7 @@ else
   curl -fsSL --proto '=https' --tlsv1.2 -o "$WORK/$TARBALL" "$base/$TARBALL"
   curl -fsSL --proto '=https' --tlsv1.2 -o "$WORK/checksums.txt" "$base/checksums.txt"
 fi
-want="$(awk -v f="$TARBALL" '$2==f {print $1}' "$WORK/checksums.txt")"
+want="$(awk -v f="$TARBALL" '{ n = $2; sub(/^\*/, "", n); sub(/^\.\//, "", n) } n == f { print $1; exit }' "$WORK/checksums.txt")"
 [ -n "$want" ] || die "$TARBALL is not listed in checksums.txt"
 got="$(sha "$WORK/$TARBALL")"
 [ "$got" = "$want" ] || die "checksum mismatch for $TARBALL: got $got want $want"

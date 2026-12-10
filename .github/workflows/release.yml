@@ -120,7 +120,7 @@ jobs:
           mkdir -p release
           cp out/release/* release/
           cp out/packages/vscode/*.vsix release/
-          (cd release && shasum -a 256 ./*.tar.gz ./*.vsix install.sh uninstall.sh > checksums.txt && cat checksums.txt)
+          (cd release && shasum -a 256 -- *.tar.gz *.vsix install.sh uninstall.sh > checksums.txt && cat checksums.txt)
       - name: SBOM (SPDX)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
