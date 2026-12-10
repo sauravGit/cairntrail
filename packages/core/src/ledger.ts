@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync, truncateSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import {
   type AgentId,
@@ -29,6 +29,45 @@ export function hashFile(path: string): string | null {
   }
 }
 
+/**
+ * Makes the ledger safe to append to. A crash can leave a final line without its newline:
+ * - complete JSON that only lacks the newline is a real publication and is kept;
+ * - a fragment can never be read by any reader, so it is moved to `<ledger>.torn` as evidence
+ *   and cut from the ledger, so the next record is not fused into it.
+ * Any other unreadable line means the chain after it cannot be trusted, so publishing stops.
+ */
+function repairTail(ledger: string): void {
+  if (!existsSync(ledger)) return;
+  const raw = readFileSync(ledger);
+  if (raw.length && raw[raw.length - 1] !== 0x0a) {
+    const cut = raw.lastIndexOf(0x0a) + 1;
+    const tail = raw.subarray(cut).toString("utf8");
+    let complete = true;
+    try {
+      Publication.parse(JSON.parse(tail));
+    } catch {
+      complete = false;
+    }
+    if (!complete) {
+      appendFileSync(`${ledger}.torn`, `${tail}\n`, { mode: 0o600 });
+      truncateSync(ledger, cut);
+    }
+  }
+  const bad = readFileSync(ledger, "utf8")
+    .split("\n")
+    .findIndex((line) => {
+      if (!line.trim()) return false;
+      try {
+        Publication.parse(JSON.parse(line));
+        return false;
+      } catch {
+        return true;
+      }
+    });
+  if (bad >= 0)
+    throw new Error(`ledger ${ledger} has an unreadable line ${bad + 1}; refusing to publish`);
+}
+
 /** Reads the ledger, ignoring an incomplete final line from a concurrent writer. */
 export function readLedger(dirs: ProjectDirs): Publication[] {
   if (!existsSync(dirs.ledger)) return [];
@@ -39,7 +78,8 @@ export function readLedger(dirs: ProjectDirs): Publication[] {
     try {
       out.push(Publication.parse(JSON.parse(line)));
     } catch {
-      // Torn or foreign line: skipped; verifyLedger reports it.
+      // Torn or foreign line: skipped here. publish() repairs a torn tail and refuses to extend
+      // a ledger with any other unreadable line.
     }
   }
   return out;
@@ -82,6 +122,7 @@ export function publish(
 ): PublishResult {
   const input = PublishInputSchema.parse(raw);
   return withLock(dirs.lock, () => {
+    repairTail(dirs.ledger);
     const pubs = readLedger(dirs);
     const last = pubs.at(-1);
     const rev = (last?.rev ?? 0) + 1;
@@ -109,6 +150,10 @@ export function publish(
     };
     const publication = Publication.parse({ ...body, hash: itemHash(body) });
     appendLine(dirs.ledger, JSON.stringify(publication));
+    // Acknowledge only what a reader can get back.
+    const written = readLedger(dirs).at(-1);
+    if (written?.rev !== rev || written.hash !== publication.hash)
+      throw new Error(`revision ${rev} was written but cannot be read back from ${dirs.ledger}`);
     const receipt = makeReceipt("publish", agent, project.id, rev - 1, rev, [publication], now);
     appendLine(dirs.receipts, JSON.stringify(receipt));
     return { publication, receipt };
