@@ -96,6 +96,52 @@ describe("refresh by conversation, stale claims and delivery receipts", () => {
     expect(r.handoff).not.toContain("Nothing new in the ledger");
   });
 
+  it("warns about a stale earlier decision inside the change summary when new items arrive too", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const file = join(a.root, "limits.ts");
+    writeFileSync(file, "export const burst = 10;\n");
+    publishItem(
+      a,
+      "claude-code",
+      { kind: "decision", text: "burst 10", files: ["limits.ts"] },
+      sb.env,
+    );
+    const o = { env: sb.env, roots: sb.roots, engine: null };
+    const first = refresh(a, "copilot-chat", o);
+    expect(first.handoff).toContain("burst 10");
+    writeFileSync(file, "export const burst = 99;\n");
+    publishItem(a, "claude-code", { kind: "note", text: "limits were raised" }, sb.env);
+    const r = refresh(a, "copilot-chat", { ...o, since: 1 });
+
+    // Only the change-summary section counts; the later full-handoff sections would also match.
+    const start = r.handoff.indexOf("## Changed since this conversation last refreshed");
+    const summary = r.handoff.slice(start, r.handoff.indexOf("\n## ", start + 1));
+    expect(summary).toContain("limits were raised");
+    expect(summary).toContain("WARNING 1 earlier claim(s) are stale or superseded now; rev 1");
+    expect(summary).not.toContain("No new publications.");
+    expect(r.handoff).toContain("## Stale or superseded claims");
+  });
+
+  it("does not count a new item that is itself stale as an earlier stale claim", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const file = join(a.root, "limits.ts");
+    writeFileSync(file, "export const burst = 10;\n");
+    publishItem(
+      a,
+      "claude-code",
+      { kind: "decision", text: "burst 10", files: ["limits.ts"] },
+      sb.env,
+    );
+    writeFileSync(file, "export const burst = 99;\n");
+    const r = refresh(a, "copilot-chat", { env: sb.env, roots: sb.roots, engine: null });
+    const start = r.handoff.indexOf("## Changed since this conversation last refreshed");
+    const summary = r.handoff.slice(start, r.handoff.indexOf("\n## ", start + 1));
+    expect(summary).toContain("WARNING STALE");
+    expect(summary).not.toContain("earlier claim(s)");
+  });
+
   it("pins the exact returned text in a delivery receipt", () => {
     const sb = sandbox();
     const a = register(sb, "alpha/app");
