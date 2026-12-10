@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { claudeSession, copilotSession, sandbox } from "../../core/test/helpers.js";
@@ -121,6 +122,30 @@ describe("cli", () => {
     expect((await run("sources")).out).toMatch(/claude-code/);
     expect((await run("sources", "--json")).out).toMatch(/"roots"/);
     expect((await run("doctor")).out).toMatch(/engine ok/);
+  });
+
+  it("inspect --consumer states whether the handoff matches its delivery receipt", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "gamma", "svc");
+    mkdirSync(root, { recursive: true });
+    await run("project", "add", root);
+    process.chdir(root);
+    await run("publish", "--agent", "claude-code", "--kind", "note", "--text", "hello");
+    await run("refresh", "--consumer", "copilot-chat", "--skip-ingest");
+    expect((await run("inspect", "--consumer", "copilot-chat")).out).toMatch(
+      /sha256 matches the delivery receipt/,
+    );
+    const base = join(sb.env.CAIRNTRAIL_HOME ?? "", "projects");
+    const [project] = readdirSync(base);
+    const f = join(base, project as string, "handoffs", "copilot-chat.json");
+    const h = JSON.parse(readFileSync(f, "utf8"));
+    h.handoff += "\nINJECTED";
+    // The stored hash is edited too: only the delivery receipt can expose this.
+    h.handoffSha256 = createHash("sha256").update(h.handoff).digest("hex");
+    writeFileSync(f, JSON.stringify(h));
+    expect((await run("inspect", "--consumer", "copilot-chat")).out).toMatch(
+      /DOES NOT MATCH the delivery receipt/,
+    );
   });
 
   it("refuses to act outside a registered project and needs --yes to purge", async () => {

@@ -22,13 +22,18 @@ import {
   runIngest,
   ScopeError,
   search,
-  sha256,
   status,
   unregisterProject,
 } from "@cairntrail/core";
 import { runMcp } from "./mcp.js";
 import { startMonitor } from "./monitor/server.js";
 import { VERSION } from "./version.js";
+
+const DELIVERY_TEXT = {
+  match: "sha256 matches the delivery receipt",
+  mismatch: "DOES NOT MATCH the delivery receipt",
+  unverified: "unverified: no delivery receipt with a recorded hash was found for this handoff",
+} as const;
 
 const HELP = `cairntrail ${VERSION}: leave a trail for the next agent
 
@@ -285,7 +290,7 @@ export async function main(argv: string[]): Promise<number> {
         out("");
         out(
           h
-            ? `---- exact context returned to ${h.consumer} at ${h.returnedAt} (sha256 ${h.handoffSha256 ? `${h.handoffSha256.slice(0, 12)} ${sha256(h.handoff) === h.handoffSha256 ? "matches the delivery receipt" : "DOES NOT MATCH the delivery receipt"}` : "not recorded"}) ----\n${h.handoff}\n---- end ----`
+            ? `---- exact context returned to ${h.consumer} at ${h.returnedAt} (${DELIVERY_TEXT[h.delivery]}) ----\n${h.handoff}\n---- end ----`
             : `${values.consumer} has not refreshed this project yet.`,
         );
       }

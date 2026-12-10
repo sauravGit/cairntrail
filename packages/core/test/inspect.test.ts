@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sha256 } from "../src/ledger.js";
@@ -140,6 +140,40 @@ describe("refresh by conversation, stale claims and delivery receipts", () => {
     const summary = r.handoff.slice(start, r.handoff.indexOf("\n## ", start + 1));
     expect(summary).toContain("WARNING STALE");
     expect(summary).not.toContain("earlier claim(s)");
+  });
+
+  describe("delivery check", () => {
+    function delivered() {
+      const sb = sandbox();
+      const a = register(sb, "alpha/app");
+      publishItem(a, "claude-code", { kind: "note", text: "n" }, sb.env);
+      refresh(a, "copilot-chat", { env: sb.env, roots: sb.roots, engine: null });
+      const dirs = projectDirs(a.id, sb.env);
+      return { sb, a, dirs, file: join(dirs.root, "handoffs", "copilot-chat.json") };
+    }
+
+    it("reports a match when the handoff is the text the receipt pinned", () => {
+      const { sb, a } = delivered();
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("match");
+    });
+
+    it("reports a mismatch when the handoff and its own stored hash are edited together", () => {
+      const { sb, a, file } = delivered();
+      const h = JSON.parse(readFileSync(file, "utf8"));
+      h.handoff = `${h.handoff}\nINJECTED`;
+      h.handoffSha256 = sha256(h.handoff);
+      writeFileSync(file, JSON.stringify(h));
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("mismatch");
+    });
+
+    it("reports unverified when the linked delivery receipt is missing", () => {
+      const { sb, a, dirs } = delivered();
+      const kept = readFileSync(dirs.receipts, "utf8")
+        .split("\n")
+        .filter((l) => l && !l.includes('"kind":"deliver"'));
+      writeFileSync(dirs.receipts, `${kept.join("\n")}\n`);
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("unverified");
+    });
   });
 
   it("pins the exact returned text in a delivery receipt", () => {
