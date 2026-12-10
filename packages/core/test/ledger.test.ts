@@ -115,6 +115,46 @@ describe("continuity ledger", () => {
     expect(readLedger(dirs)).toHaveLength(1);
   });
 
+  it("keeps every acknowledged revision readable after a torn tail (fragment without newline)", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const dirs = projectDirs(a.id, sb.env);
+    publish(a, dirs, "claude-code", { kind: "note", text: "one" });
+    appendFileSync(dirs.ledger, '{"profile":"cairntrail.continuity/v0.1","rev":2,');
+    const r = publish(a, dirs, "claude-code", { kind: "note", text: "two" });
+    const pubs = readLedger(dirs);
+    expect(r.publication.rev).toBe(2);
+    expect(pubs.map((p) => p.rev)).toEqual([1, 2]);
+    expect(pubs[1]?.text).toBe("two");
+    expect(verifyLedger(pubs)).toBeNull();
+    // The unreadable fragment is kept as evidence beside the ledger, not silently discarded.
+    expect(readFileSync(`${dirs.ledger}.torn`, "utf8")).toContain('"rev":2,');
+  });
+
+  it("keeps every acknowledged revision readable when the tail is complete JSON without its newline", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const dirs = projectDirs(a.id, sb.env);
+    publish(a, dirs, "claude-code", { kind: "note", text: "one" });
+    const full = readFileSync(dirs.ledger, "utf8");
+    writeFileSync(dirs.ledger, full.replace(/\n$/, ""));
+    expect(readLedger(dirs)).toHaveLength(1);
+    const r = publish(a, dirs, "claude-code", { kind: "note", text: "two" });
+    expect(r.publication.rev).toBe(2);
+    expect(readLedger(dirs).map((p) => p.rev)).toEqual([1, 2]);
+    expect(verifyLedger(readLedger(dirs))).toBeNull();
+  });
+
+  it("refuses to acknowledge a publication it cannot read back", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const dirs = projectDirs(a.id, sb.env);
+    publish(a, dirs, "claude-code", { kind: "note", text: "one" });
+    // A garbage line in the middle is not a torn tail; the chain after it cannot be trusted.
+    appendFileSync(dirs.ledger, "not json\n");
+    expect(() => publish(a, dirs, "claude-code", { kind: "note", text: "two" })).toThrow(/ledger/i);
+  });
+
   it("serializes concurrent writers from both agents (separate processes)", async () => {
     const sb = sandbox();
     const a = register(sb, "alpha/app");

@@ -2,10 +2,12 @@ import { randomBytes } from "node:crypto";
 import {
   closeSync,
   existsSync,
+  fstatSync,
   fsyncSync,
   mkdirSync,
   openSync,
   readFileSync,
+  readSync,
   renameSync,
   rmSync,
   statSync,
@@ -38,9 +40,14 @@ export function readJson<T>(path: string, fallback: T): T {
 
 export function appendLine(path: string, line: string): void {
   ensureDir(dirname(path));
-  const fd = openSync(path, "a", 0o600);
+  const fd = openSync(path, "a+", 0o600);
   try {
-    writeSync(fd, `${line}\n`);
+    // A crash can leave a final line without its newline. Appending straight after it would fuse
+    // the new record into the fragment, and readers would drop both.
+    const size = fstatSync(fd).size;
+    const last = Buffer.alloc(1);
+    const needsBreak = size > 0 && readSync(fd, last, 0, 1, size - 1) === 1 && last[0] !== 0x0a;
+    writeSync(fd, `${needsBreak ? "\n" : ""}${line}\n`);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
