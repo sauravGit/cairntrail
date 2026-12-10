@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/sauravGit/cairntrail/compare/v0.3.0...v0.3.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **release:** write bare filenames to checksums.txt and accept ./ and * in consumers ([3c0e40e](https://github.com/sauravGit/cairntrail/commit/3c0e40ea4845991d0a5af2e32ecb64343f465e59))
+
 ## [0.3.0](https://github.com/sauravGit/cairntrail/compare/v0.2.1...v0.3.0) (2026-12-10)
 
 
