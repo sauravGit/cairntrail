@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0](https://github.com/sauravGit/cairntrail/compare/v0.2.1...v0.3.0) (2026-12-10)
+
+
+### Features
+
+* **agent-fix:** add config, published schemas and model-family guard ([984e90d](https://github.com/sauravGit/cairntrail/commit/984e90dc815c4a75cd8aa1cded6d6f8957a7fd9b))
+* **agent-fix:** add entry and round workflows, workflow policy tests and lint job ([7092b66](https://github.com/sauravGit/cairntrail/commit/7092b66b2578dc756d81208717a49039c808b0e3)), closes [#17](https://github.com/sauravGit/cairntrail/issues/17)
+* **agent-fix:** add patch analysis, path policy, decision, ledger and trusted CLI ([8a31eef](https://github.com/sauravGit/cairntrail/commit/8a31eef0e36ce01629efc5d0ac038492dc979d20))
+* **agent-fix:** sanitize Fixer answers, scan added lines for secrets, record rounds ([a9190ed](https://github.com/sauravGit/cairntrail/commit/a9190edcab41e23c2383ad7ca5cc70106152ddcf))
+
+
+### Bug Fixes
+
+* **ci:** clear actionlint and zizmor findings in existing workflows ([8cc459b](https://github.com/sauravGit/cairntrail/commit/8cc459bd7d5f4f77ee17a7b2880e9017103efe92)), closes [#20](https://github.com/sauravGit/cairntrail/issues/20)
+* **ci:** quote the remaining release glob for shellcheck ([16f907c](https://github.com/sauravGit/cairntrail/commit/16f907c37f333d10fb8fee841860e6f02cbee38f)), closes [#20](https://github.com/sauravGit/cairntrail/issues/20)
+* **cli:** report only the content a returned handoff carries ([2b941f1](https://github.com/sauravGit/cairntrail/commit/2b941f1b2c0cb7c7167c80285f3f33e7be114099)), closes [#32](https://github.com/sauravGit/cairntrail/issues/32)
+* **cli:** verify inspect --consumer against the delivery receipt ([3286c1d](https://github.com/sauravGit/cairntrail/commit/3286c1d385983d94116d712860be1b1cb84d0ec0)), closes [#31](https://github.com/sauravGit/cairntrail/issues/31)
+* **core:** refresh per conversation, report stale claims, pin delivered text ([c71e7ec](https://github.com/sauravGit/cairntrail/commit/c71e7ecfd2d81e5439b416239ed29fc474b2aa61))
+* **core:** report stale earlier claims in the change summary when new items also arrive ([af513d7](https://github.com/sauravGit/cairntrail/commit/af513d74296b7cb4792cbfdb4e4e223dfa4ee8de)), closes [#28](https://github.com/sauravGit/cairntrail/issues/28)
+* **core:** terminate or repair a torn ledger tail before acknowledging a publication ([22f290b](https://github.com/sauravGit/cairntrail/commit/22f290b54a23d6635d80fd8fd373b77837f572a9)), closes [#30](https://github.com/sauravGit/cairntrail/issues/30)
+
 ## [0.2.1](https://github.com/sauravGit/cairntrail/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
