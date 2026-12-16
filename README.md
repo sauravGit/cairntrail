@@ -27,21 +27,29 @@ Switch between Claude Code and GitHub Copilot Chat without losing decisions, dea
 <!-- Demo: recorded on a synthetic project during live acceptance; see docs/live-acceptance.md. -->
 <p align="center"><img src="brand/demo.gif" width="760" alt="Claude Code publishes a decision, a rejected approach and a failed command; Copilot Chat refreshes and receives them with a receipt"></p>
 
-## Quickstart (60 seconds, macOS)
+## Quickstart (macOS)
 
-```sh
-curl -fsSLO https://github.com/sauravGit/cairntrail/releases/latest/download/install.sh
-bash install.sh --project ~/code/my-app --dry-run   # prints every change and the exact diff
-bash install.sh --project ~/code/my-app             # asks before touching Claude Code or VS Code
-```
+**VS Code.** Install **Cairntrail** from the VS Code Marketplace (or Open VSX for VSCodium and
+other editors). It bundles everything it needs: no installer, no Node. Open a project, click
+**Set up** when asked, then click the Cairntrail status bar item for **Open monitor**,
+**Refresh context** and **Set up Claude Code for this project**.
 
-Prefer Homebrew? Recent Homebrew refuses third-party taps until you trust them:
+**Terminal.** With Homebrew (recent Homebrew refuses third-party taps until you trust them):
 
 ```sh
 brew tap sauravGit/tap
 brew trust sauravGit/tap
 brew install cairntrail
 cairntrail project add ~/code/my-app
+cairntrail monitor
+```
+
+Or with the reversible installer, which previews every change first:
+
+```sh
+curl -fsSLO https://github.com/sauravGit/cairntrail/releases/latest/download/install.sh
+bash install.sh --project ~/code/my-app --dry-run   # prints every change and the exact diff
+bash install.sh --project ~/code/my-app             # asks before touching Claude Code or VS Code
 ```
 
 Then, in Claude Code: _"Publish a Cairntrail decision: use a token bucket, because clients are bursty."_
@@ -50,7 +58,7 @@ everything else since its last refresh, with a receipt.
 
 <!-- x-release-please-start-version -->
 
-Requires Node.js 26+, macOS 15+ (Apple Silicon or Intel). Uninstall restores your configs byte
+The extension needs no Node; Homebrew and `install.sh` need Node.js 26+. macOS 15+ (Apple Silicon or Intel). Uninstall restores your configs byte
 for byte: `bash ~/.local/lib/cairntrail/0.3.1/uninstall.sh`.
 
 <!-- x-release-please-end -->

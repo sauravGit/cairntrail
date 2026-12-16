@@ -6,12 +6,29 @@ description: Install Cairntrail on macOS, register one project and hand off betw
 ## Requirements
 
 - macOS 15 or later, Apple Silicon or Intel (native, not Rosetta).
-- Node.js 26 or later on `PATH`.
+- Node.js 26 or later on `PATH` for Homebrew and `install.sh`. The VS Code extension needs no Node.
 - Optional: the GitHub CLI (`gh`) to verify build provenance. Without it the installer refuses
   unless you pass `--allow-unsigned` (the SHA-256 checksum is always verified).
 - Claude Code and/or VS Code 1.101 or later with GitHub Copilot Chat.
 
-## 1. Preview, then install (60 seconds)
+## 1. Install
+
+### VS Code (simplest)
+
+Install **Cairntrail** from the VS Code Marketplace, or from Open VSX in VSCodium and other
+editors. The extension carries its own command and engine, so there is nothing else to install.
+If VS Code asks you to restart or reload, do it once.
+
+Open a project folder. Cairntrail asks **Set up Cairntrail for this folder?** with Set up, Not
+now and Never for this folder. Nothing is registered or written until you click Set up. Then:
+
+- Click the **Cairntrail** status bar item for a menu: **Open monitor** (opens inside VS Code),
+  **Refresh context**, **Copy refresh prompt**, **Set up Claude Code for this project**.
+- The Cairntrail sidebar has **Open monitor** and **Refresh** buttons.
+- **Set up Claude Code for this project** shows the change, saves a backup of `.mcp.json`, keeps
+  your other servers, and adds the refresh skill. Restart Claude Code in the folder afterwards.
+
+### Preview, then install from a terminal (60 seconds)
 
 ```sh
 curl -fsSLO https://github.com/sauravGit/cairntrail/releases/latest/download/install.sh
@@ -28,7 +45,7 @@ The installer never pipes to a shell, and it asks before it:
 It registers only the project you name. If your projects live in one folder, mark that
 folder as never-a-project with `--deny ~/code`.
 
-### Or install with Homebrew
+### Homebrew
 
 ```sh
 brew tap sauravGit/tap
