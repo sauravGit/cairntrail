@@ -49,12 +49,12 @@ for (const version of versions) {
   const env = {
     // No node, no ~/.local/bin/cairntrail: the extension must bring everything itself.
     PATH: "/usr/bin:/bin",
-    HOME: join(base, "home"),
+    // Never override HOME: macOS then finds no login keychain for VS Code and shows a keychain
+    // dialog that nobody can answer on a runner. Cairntrail's own variables isolate its data.
     CAIRNTRAIL_HOME: dirs.data,
     CAIRNTRAIL_CLAUDE_ROOT: dirs.claude,
     CAIRNTRAIL_VSCODE_USER_DIRS: dirs.vscodeUser,
   };
-  mkdirSync(env.HOME, { recursive: true });
   try {
     const exe = await downloadAndUnzipVSCode(version);
     const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(exe);

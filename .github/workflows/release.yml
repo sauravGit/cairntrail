@@ -83,6 +83,7 @@ jobs:
       # version and stable) with no Node, no installer and an empty profile, and check that the
       # extension runs its bundled CLI and engine. A failure here stops the release.
       - name: Clean-install the VSIX into a fresh VS Code
+        timeout-minutes: 20
         run: node packages/vscode/test/clean-install.mjs "packages/vscode/cairntrail-vscode-"*"-${{ matrix.vsce }}.vsix" 1.101.0,stable
       # GitHub stores attestations only for public repositories on personal accounts. A draft
       # built while the repository is private is unattested; install.sh refuses it, so rebuild

@@ -4,8 +4,12 @@ import { dirname, join } from "node:path";
 import { bundledPaths, type CliSpec } from "./cli.js";
 
 /** Where Cairntrail keeps its own files on macOS; the registry lives here too. */
-export function supportDir(home: string = homedir()): string {
-  return join(home, "Library", "Application Support", "Cairntrail");
+export function supportDir(home?: string): string {
+  // CAIRNTRAIL_HOME relocates all of Cairntrail's own files (tests and the clean-install gate
+  // use it), so nothing is written into a real home folder then.
+  const override = process.env.CAIRNTRAIL_HOME;
+  if (home === undefined && override) return override;
+  return join(home ?? homedir(), "Library", "Application Support", "Cairntrail");
 }
 
 export function launcherPath(home?: string): string {
