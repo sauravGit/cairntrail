@@ -198,7 +198,12 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath release/*.vsix
+      # One package per architecture, one invocation each so every publish gets its own OIDC
+      # token. --skip-duplicate makes a re-run of the same tag harmless.
+      - run: |
+          for f in release/*.vsix; do
+            npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath "$f"
+          done
 
   open-vsx:
     needs: assemble
@@ -214,7 +219,10 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - run: npx --yes ovsx@1.4.0 publish release/*.vsix
+      - run: |
+          for f in release/*.vsix; do
+            npx --yes ovsx@1.4.0 publish --skip-duplicate "$f"
+          done
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
 

@@ -1,8 +1,6 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import * as vscode from "vscode";
+import { type CliSpec, prepareBundled, resolveCli } from "./cli.js";
 
 interface ProjectRecord {
   id: string;
@@ -37,22 +35,19 @@ interface Status {
 export const REFRESH_PROMPT =
   "Use the cairntrail_refresh tool to load this project's continuity context, then continue from the handoff it returns.";
 
-/** Absolute path of the CLI: setting, then the installer's location. Never a shell lookup. */
-export function resolveCli(setting: string | undefined, home = homedir()): string | null {
-  if (setting) return existsSync(setting) ? setting : null;
-  const candidate = join(home, ".local", "bin", "cairntrail");
-  return existsSync(candidate) ? candidate : null;
-}
-
 function run(
-  cli: string,
+  cli: CliSpec,
   args: string[],
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     execFile(
-      cli,
-      args,
-      { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 },
+      cli.command,
+      [...cli.args, ...args],
+      {
+        timeout: 120_000,
+        maxBuffer: 16 * 1024 * 1024,
+        env: { ...process.env, ...cli.env },
+      },
       (err, stdout, stderr) => {
         const code =
           err && typeof (err as NodeJS.ErrnoException).code === "number"
@@ -120,8 +115,13 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
   let reason = "starting";
   let monitor: ChildProcess | null = null;
 
+  prepareBundled(context.extensionPath);
   const cli = () =>
-    resolveCli(vscode.workspace.getConfiguration("cairntrail").get<string>("cliPath") || undefined);
+    resolveCli({
+      setting: vscode.workspace.getConfiguration("cairntrail").get<string>("cliPath") || undefined,
+      extensionPath: context.extensionPath,
+      execPath: process.execPath,
+    });
 
   /** Only a registered, trusted, single-folder workspace gets a server, fixed to that project. */
   const definitions = (): vscode.McpStdioServerDefinition[] => {
@@ -130,9 +130,9 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
     return [
       new vscode.McpStdioServerDefinition(
         `Cairntrail: ${project.name}`,
-        bin,
-        ["mcp", "--consumer", "copilot-chat", "--project", project.root],
-        {},
+        bin.command,
+        [...bin.args, "mcp", "--consumer", "copilot-chat", "--project", project.root],
+        bin.env,
         "0.3.1", // x-release-please-version
       ),
     ];
@@ -154,7 +154,8 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
       reason = "workspace not trusted";
     } else if (!bin) {
       project = null;
-      reason = "CLI not found: run the Cairntrail installer or set cairntrail.cliPath";
+      reason =
+        "the Cairntrail CLI is missing from this install: reinstall the extension or set cairntrail.cliPath";
     } else if (!root) {
       project = null;
       reason = "open exactly one folder (multi-root workspaces are ambiguous and not scoped)";
@@ -264,8 +265,9 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
         return;
       }
       monitor?.kill();
-      const child = spawn(bin, ["monitor", "--project", project.root], {
+      const child = spawn(bin.command, [...bin.args, "monitor", "--project", project.root], {
         stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, ...bin.env },
       });
       monitor = child;
       const url = await new Promise<string | null>((resolve) => {
