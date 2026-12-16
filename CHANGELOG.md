@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/sauravGit/cairntrail/compare/v0.4.0...v0.4.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **vscode:** keep the real HOME in the clean-install gate ([e93dce9](https://github.com/sauravGit/cairntrail/commit/e93dce99038bd9c88f47312594c48ce530613faa)), closes [#73](https://github.com/sauravGit/cairntrail/issues/73)
+
 ## [0.4.0](https://github.com/sauravGit/cairntrail/compare/v0.3.1...v0.4.0) (2026-12-16)
 
 
