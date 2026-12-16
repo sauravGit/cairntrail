@@ -54,12 +54,18 @@ describe("resolveCli", () => {
     expect(resolveCli({ extensionPath: ext, home: tmp() })).toBeNull();
   });
 
-  it("returns null for a setting that points nowhere, instead of falling back silently", () => {
+  it("ignores a setting that names the installer's location or a missing file", () => {
+    const home = tmp();
     const ext = tmp();
+    const installed = file(join(home, ".local", "bin", "cairntrail"), 0o755);
     bundle(ext);
-    expect(
-      resolveCli({ setting: "/no/such/cairntrail", extensionPath: ext, home: tmp() }),
-    ).toBeNull();
+    const pinned = resolveCli({ setting: installed, extensionPath: ext, home });
+    expect(pinned?.source).toBe("bundled");
+    expect(pinned?.ignoredSetting).toBe(installed);
+    const gone = resolveCli({ setting: "/no/such/cairntrail", extensionPath: ext, home });
+    expect(gone?.source).toBe("bundled");
+    expect(gone?.ignoredSetting).toBe("/no/such/cairntrail");
+    expect(resolveCli({ setting: "/no/such/cairntrail", home: tmp() })).toBeNull();
   });
 
   it("returns null when nothing is installed", () => {
