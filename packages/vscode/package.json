@@ -55,16 +55,33 @@
       {
         "command": "cairntrail.refresh",
         "title": "Refresh context",
-        "category": "Cairntrail"
+        "category": "Cairntrail",
+        "icon": "$(refresh)"
       },
       {
         "command": "cairntrail.openMonitor",
         "title": "Open monitor",
-        "category": "Cairntrail"
+        "category": "Cairntrail",
+        "icon": "$(graph)"
       },
       {
         "command": "cairntrail.copyRefreshPrompt",
         "title": "Copy refresh prompt for Copilot Chat",
+        "category": "Cairntrail"
+      },
+      {
+        "command": "cairntrail.menu",
+        "title": "Show menu",
+        "category": "Cairntrail"
+      },
+      {
+        "command": "cairntrail.setupProject",
+        "title": "Set up this folder",
+        "category": "Cairntrail"
+      },
+      {
+        "command": "cairntrail.setupClaudeCode",
+        "title": "Set up Claude Code for this project",
         "category": "Cairntrail"
       }
     ],
@@ -92,10 +109,55 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to the cairntrail CLI. Empty: use the one the installer placed on PATH (~/.local/bin/cairntrail)."
+          "description": "Absolute path to a cairntrail command. Leave empty to use the one bundled in this extension."
+        },
+        "cairntrail.openMonitorIn": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "browser"
+          ],
+          "default": "editor",
+          "description": "Where Open monitor shows the monitor: in a VS Code editor tab, or in your default browser."
         }
       }
-    }
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "cairntrail.openMonitor",
+          "when": "view == cairntrail.status && cairntrail.state == ready",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cairntrail.refresh",
+          "when": "view == cairntrail.status && cairntrail.state == ready",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "cairntrail.status",
+        "when": "cairntrail.state == unregistered",
+        "contents": "This folder is not set up for Cairntrail yet.\n\nSetting up registers this folder only. Nothing else is written.\n[Set up this folder](command:cairntrail.setupProject)"
+      },
+      {
+        "view": "cairntrail.status",
+        "when": "cairntrail.state == untrusted",
+        "contents": "Cairntrail only runs in a trusted workspace.\n[Manage workspace trust](command:workbench.trust.manage)"
+      },
+      {
+        "view": "cairntrail.status",
+        "when": "cairntrail.state == multi",
+        "contents": "Open exactly one folder. Multi-root workspaces are ambiguous, so Cairntrail does not run in them."
+      },
+      {
+        "view": "cairntrail.status",
+        "when": "cairntrail.state == nocli",
+        "contents": "The Cairntrail command is missing from this install. Reinstall the extension, or point to one yourself.\n[Open settings](command:workbench.action.openSettings?%5B%22cairntrail.cliPath%22%5D)"
+      }
+    ]
   },
   "scripts": {
     "build": "node build.mjs",

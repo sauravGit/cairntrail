@@ -23,6 +23,9 @@ module.exports.run = async () => {
     "cairntrail.refresh",
     "cairntrail.openMonitor",
     "cairntrail.copyRefreshPrompt",
+    "cairntrail.menu",
+    "cairntrail.setupProject",
+    "cairntrail.setupClaudeCode",
   ]) {
     assert.ok(commands.includes(c), `command ${c} registered`);
   }
@@ -93,7 +96,7 @@ module.exports.run = async () => {
   } else {
     assert.equal(api.project(), null, "no project for an unregistered folder");
     assert.equal(api.definitions().length, 0, "no MCP server outside a registered project");
-    assert.match(api.reason(), /not a registered project/);
+    assert.match(api.reason(), /not set up for Cairntrail yet/);
   }
   console.log(`vscode ${vscode.version}: ${expect} scenario passed`);
 };
