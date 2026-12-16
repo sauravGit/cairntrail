@@ -319,7 +319,8 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
 
   const workspaceRoot = (): string | null => {
     const folders = vscode.workspace.workspaceFolders ?? [];
-    if (vscode.workspace.workspaceFile || folders.length !== 1) return null;
+    // A saved .code-workspace that holds exactly one folder is as unambiguous as that folder.
+    if (folders.length !== 1) return null;
     const f = folders[0];
     return f && f.uri.scheme === "file" ? f.uri.fsPath : null;
   };
@@ -340,7 +341,8 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
     } else if (!root) {
       project = null;
       state = "multi";
-      reason = "open exactly one folder (multi-root workspaces are ambiguous and not scoped)";
+      reason =
+        "open exactly one folder (a workspace with several folders is ambiguous and not scoped)";
     } else {
       const r = await run(bin, ["project", "which", root, "--json"]);
       project = r.code === 0 ? (JSON.parse(r.stdout) as ProjectRecord) : null;

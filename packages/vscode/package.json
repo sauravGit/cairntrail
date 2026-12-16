@@ -150,7 +150,7 @@
       {
         "view": "cairntrail.status",
         "when": "cairntrail.state == multi",
-        "contents": "Open exactly one folder. Multi-root workspaces are ambiguous, so Cairntrail does not run in them."
+        "contents": "Open exactly one folder. A workspace with several folders is ambiguous, so Cairntrail does not run in it."
       },
       {
         "view": "cairntrail.status",
