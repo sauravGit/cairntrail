@@ -89,7 +89,7 @@ test.describe("monitor", () => {
     await page.goto(URL);
     await expect(page.locator("#p-name")).toHaveText("limiter");
     const brand = await page.locator(".brand").boundingBox();
-    expect(brand && brand.height).toBeLessThan(40);
+    expect(brand?.height).toBeLessThan(40);
     const rows = await page.evaluate(() =>
       ["Project id", "Ledger", "Indexed"].map((label) => {
         const dt = [...document.querySelectorAll(".kv dt")].find((d) => d.textContent === label);

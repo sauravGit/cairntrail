@@ -48,6 +48,15 @@
   };
   const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : "never");
 
+  // A table wider than its card scrolls sideways, so keyboard users must be able to focus the
+  // scrolling region and hear what it holds. Set here because the markup linter treats a focusable
+  // wrapper as an error while WCAG requires one.
+  for (const el of document.querySelectorAll(".table-wrap")) {
+    el.tabIndex = 0;
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", el.dataset.label || "Table");
+  }
+
   function render(o) {
     const s = o.status;
     $("p-name").textContent = o.project.name;
@@ -59,14 +68,13 @@
     $("version").textContent = `v${o.version}`;
     const f = $("freshness");
     f.className = `pill ${s.freshness.stale ? "warn" : ""}`;
+    const changes = [];
+    if (s.freshness.changedSinceIndex)
+      changes.push(`${s.freshness.changedSinceIndex} session(s) changed`);
+    if (s.freshness.newSinceIndex) changes.push(`${s.freshness.newSinceIndex} new`);
     f.textContent = s.freshness.indexedAt
       ? s.freshness.stale
-        ? [
-            s.freshness.changedSinceIndex && `${s.freshness.changedSinceIndex} session(s) changed`,
-            s.freshness.newSinceIndex && `${s.freshness.newSinceIndex} new`,
-          ]
-            .filter(Boolean)
-            .join(", ") + " since index"
+        ? `${changes.join(", ")} since index`
         : "index fresh"
       : "never indexed";
     const cov = s.admission ? s.admission.coverage : [];
