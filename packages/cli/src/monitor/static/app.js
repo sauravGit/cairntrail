@@ -54,7 +54,7 @@
     $("p-root").textContent = o.project.root;
     $("p-id").textContent = o.project.id;
     $("p-ledger").textContent =
-      `head rev ${s.ledgerHead}${s.ledgerChainBrokenAt ? ` (hash chain broken at rev ${s.ledgerChainBrokenAt})` : ", hash chain verified"}`;
+      `head rev ${s.ledgerHead}${s.ledgerChainBrokenAt ? ` (hash chain broken at rev ${s.ledgerChainBrokenAt})` : ", hash chain verified"}${s.ledgerUnreadableLine ? `; line ${s.ledgerUnreadableLine} is unreadable, publishing is refused` : ""}`;
     $("p-indexed").textContent = fmt(s.freshness.indexedAt);
     $("version").textContent = `v${o.version}`;
     const f = $("freshness");

@@ -53,19 +53,31 @@ function repairTail(ledger: string): void {
       truncateSync(ledger, cut);
     }
   }
-  const bad = readFileSync(ledger, "utf8")
-    .split("\n")
-    .findIndex((line) => {
-      if (!line.trim()) return false;
-      try {
-        Publication.parse(JSON.parse(line));
-        return false;
-      } catch {
-        return true;
-      }
-    });
-  if (bad >= 0)
-    throw new Error(`ledger ${ledger} has an unreadable line ${bad + 1}; refusing to publish`);
+  const bad = unreadableLedgerLine(ledger);
+  if (bad !== null)
+    throw new Error(`ledger ${ledger} has an unreadable line ${bad}; refusing to publish`);
+}
+
+/**
+ * The 1-based physical line of the first newline-terminated row that is not a valid publication,
+ * or null. An incomplete final line is not reported here: publish() repairs that on its own.
+ * This is a parse fault, distinct from a hash-chain break (verifyLedger).
+ */
+export function unreadableLedgerLine(ledger: string): number | null {
+  if (!existsSync(ledger)) return null;
+  const text = readFileSync(ledger, "utf8");
+  const lines = text.split("\n");
+  // The segment after the last newline is an unterminated tail, not a finished row.
+  for (let i = 0; i < lines.length - 1; i++) {
+    const line = lines[i] ?? "";
+    if (!line.trim()) continue;
+    try {
+      Publication.parse(JSON.parse(line));
+    } catch {
+      return i + 1;
+    }
+  }
+  return null;
 }
 
 /** Reads the ledger, ignoring an incomplete final line from a concurrent writer. */

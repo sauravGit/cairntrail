@@ -247,6 +247,10 @@ export async function main(argv: string[]): Promise<number> {
         out(
           `ledger head: rev ${s.ledgerHead}${s.ledgerChainBrokenAt ? ` HASH CHAIN BROKEN at ${s.ledgerChainBrokenAt}` : ""}`,
         );
+        if (s.ledgerUnreadableLine)
+          out(
+            `ledger fault: line ${s.ledgerUnreadableLine} is unreadable (not a hash mismatch); publishing is refused until it is repaired`,
+          );
         for (const c of s.admission?.coverage ?? [])
           out(
             `  ${c.label}: ${c.admitted} admitted, ${c.rejected} rejected, ${c.quarantined} quarantined, ${c.warnings} warning(s)`,

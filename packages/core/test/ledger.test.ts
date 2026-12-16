@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { acquire, publish, readLedger, readReceipts, verifyLedger } from "../src/ledger.js";
 import { projectDirs } from "../src/paths.js";
-import { publishItem, refresh } from "../src/service.js";
+import { publishItem, refresh, status } from "../src/service.js";
 import { register, sandbox } from "./helpers.js";
 
 describe("continuity ledger", () => {
@@ -153,6 +153,35 @@ describe("continuity ledger", () => {
     // A garbage line in the middle is not a torn tail; the chain after it cannot be trusted.
     appendFileSync(dirs.ledger, "not json\n");
     expect(() => publish(a, dirs, "claude-code", { kind: "note", text: "two" })).toThrow(/ledger/i);
+  });
+
+  it("reports an unreadable interior line in status, distinct from a hash mismatch, and still refuses to publish", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const dirs = projectDirs(a.id, sb.env);
+    publish(a, dirs, "claude-code", { kind: "note", text: "one" });
+    publish(a, dirs, "claude-code", { kind: "note", text: "two" });
+    expect(status(a, sb.env).ledgerUnreadableLine).toBeNull();
+    const [first, second] = readFileSync(dirs.ledger, "utf8").trim().split("\n");
+    writeFileSync(dirs.ledger, `${first}\nthis row is not json\n${second}\n`);
+    const s = status(a, sb.env);
+    expect(s.ledgerUnreadableLine).toBe(2);
+    expect(s.ledgerChainBrokenAt).toBeNull();
+    expect(s.ledgerHead).toBe(2);
+    expect(() => publish(a, dirs, "claude-code", { kind: "note", text: "three" })).toThrow(
+      /unreadable line 2/,
+    );
+  });
+
+  it("does not report a recoverable incomplete final line as a fault", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const dirs = projectDirs(a.id, sb.env);
+    publish(a, dirs, "claude-code", { kind: "note", text: "one" });
+    appendFileSync(dirs.ledger, '{"rev":2,"torn');
+    expect(status(a, sb.env).ledgerUnreadableLine).toBeNull();
+    expect(publish(a, dirs, "claude-code", { kind: "note", text: "two" }).publication.rev).toBe(2);
+    expect(status(a, sb.env).ledgerUnreadableLine).toBeNull();
   });
 
   it("serializes concurrent writers from both agents (separate processes)", async () => {
