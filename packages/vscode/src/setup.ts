@@ -1,11 +1,4 @@
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { bundledPaths, type CliSpec } from "./cli.js";
@@ -17,6 +10,16 @@ export function supportDir(home: string = homedir()): string {
 
 export function launcherPath(home?: string): string {
   return join(supportDir(home), "bin", "cairntrail");
+}
+
+/** Reads a file, or null when it does not exist (no separate existence check to race with). */
+function readOrNull(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw e;
+  }
 }
 
 function sq(s: string): string {
@@ -51,7 +54,7 @@ export function launcherText(extensionPath: string, execPath: string): string {
 export function ensureLauncher(extensionPath: string, execPath: string, home?: string): string {
   const path = launcherPath(home);
   const text = launcherText(extensionPath, execPath);
-  const current = existsSync(path) ? readFileSync(path, "utf8") : null;
+  const current = readOrNull(path);
   if (current !== text) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
@@ -121,10 +124,10 @@ export function planClaudeSetup(opts: {
   extensionPath: string;
 }): ClaudePlan {
   const mcpPath = join(opts.root, ".mcp.json");
-  const mcpBefore = existsSync(mcpPath) ? readFileSync(mcpPath, "utf8") : null;
+  const mcpBefore = readOrNull(mcpPath);
   const mcpAfter = mergeMcp(mcpBefore, opts.command, opts.root);
   const skillPath = join(opts.root, ".claude", "skills", "cairntrail-refresh", "SKILL.md");
-  const src = skillSource(opts.extensionPath);
+  const skillText = readOrNull(skillSource(opts.extensionPath)) ?? "";
   return {
     root: opts.root,
     mcpPath,
@@ -132,8 +135,8 @@ export function planClaudeSetup(opts: {
     mcpAfter,
     mcpChanges: mcpBefore !== mcpAfter,
     skillPath,
-    skillText: existsSync(src) ? readFileSync(src, "utf8") : "",
-    skillExists: existsSync(skillPath),
+    skillText,
+    skillExists: readOrNull(skillPath) !== null,
   };
 }
 
