@@ -18,3 +18,4 @@ site/.astro/
 site/dist/
 site/src/content/docs/docs/
 test-results/
+packages/vscode/bundled/
