@@ -232,6 +232,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
+          gh auth setup-git
           gh repo clone sauravGit/homebrew-tap tap -- --depth 1
           mkdir -p tap/Formula && cp release/cairntrail.rb tap/Formula/cairntrail.rb
           cd tap
