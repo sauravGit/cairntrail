@@ -60,6 +60,39 @@ describe("cli", () => {
     await expect(run("project", "add", root, "--json")).rejects.toThrow(/already registered/);
   });
 
+  it("rejects a partly numeric revision or exit code before writing anything", async () => {
+    const sb = useSandbox();
+    const root = join(sb.code, "gamma", "svc");
+    mkdirSync(root, { recursive: true });
+    await run("project", "add", root);
+    process.chdir(root);
+    const base = ["publish", "--agent", "claude-code", "--text", "t"];
+    await run(...base, "--kind", "decision", "--rationale", "r");
+    const head = async () => (await run("status", "--json")).out.match(/"ledgerHead": (\d+)/)?.[1];
+    expect(await head()).toBe("1");
+    for (const bad of ["1.9", "2oops", "", "0", "1e1", " 1", "0x1"])
+      await expect(
+        run(...base, "--kind", "decision", "--rationale", "r", "--supersedes", bad),
+        `--supersedes ${JSON.stringify(bad)}`,
+      ).rejects.toThrow(/--supersedes must be a whole number/);
+    for (const bad of ["2oops", "1.5", "", "1e1", "0x1", "+2"])
+      await expect(
+        run(...base, "--kind", "failed_command", "--command", "c", "--exit-code", bad),
+        `--exit-code ${JSON.stringify(bad)}`,
+      ).rejects.toThrow(/--exit-code must be a whole number/);
+    await expect(run("monitor", "--port", "80x")).rejects.toThrow(/--port must be a whole number/);
+    expect(await head()).toBe("1");
+    expect(
+      (await run(...base, "--kind", "decision", "--rationale", "r", "--supersedes", "1", "--json"))
+        .out,
+    ).toMatch(/"supersedes": 1/);
+    expect(
+      (await run(...base, "--kind", "failed_command", "--command", "c", "--exit-code=-1", "--json"))
+        .out,
+    ).toMatch(/"exitCode": -1/);
+    expect(await head()).toBe("3");
+  });
+
   it("runs the continuity loop from inside a project directory", async () => {
     const sb = useSandbox();
     const root = join(sb.code, "beta", "svc");

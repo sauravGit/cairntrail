@@ -78,6 +78,35 @@ function projectFrom(p: string | undefined): ProjectRecord {
   return requireProject(p ?? process.cwd());
 }
 
+/**
+ * A whole number written as digits only (an optional leading minus when negatives are allowed).
+ * Number.parseInt would accept "1.9" and "2oops" as 1 and 2 and store a value the person did not
+ * type, so anything else is rejected before the ledger or a receipt is written.
+ */
+export function wholeNumber(
+  flag: string,
+  raw: string,
+  opts: { min?: number; max?: number } = {},
+): number {
+  const ok = (opts.min !== undefined && opts.min < 0 ? /^-?\d+$/ : /^\d+$/).test(raw);
+  const n = Number(raw);
+  if (
+    !ok ||
+    !Number.isSafeInteger(n) ||
+    (opts.min !== undefined && n < opts.min) ||
+    (opts.max !== undefined && n > opts.max)
+  ) {
+    const range =
+      opts.min !== undefined && opts.max !== undefined
+        ? ` between ${opts.min} and ${opts.max}`
+        : opts.min !== undefined
+          ? ` of at least ${opts.min}`
+          : "";
+    throw new Error(`--${flag} must be a whole number${range}; got "${raw}"`);
+  }
+  return n;
+}
+
 export async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   const { values, positionals } = parseArgs({
@@ -205,11 +234,13 @@ export async function main(argv: string[]): Promise<number> {
         ...(values.rationale ? { rationale: values.rationale } : {}),
         ...(values.command ? { command: values.command } : {}),
         ...(values["exit-code"] !== undefined
-          ? { exitCode: Number.parseInt(values["exit-code"], 10) }
+          ? { exitCode: wholeNumber("exit-code", values["exit-code"], { min: -255 }) }
           : {}),
         ...(values.file ? { files: values.file } : {}),
         ...(values.evidence ? { evidence: values.evidence } : {}),
-        ...(values.supersedes ? { supersedes: Number.parseInt(values.supersedes, 10) } : {}),
+        ...(values.supersedes !== undefined
+          ? { supersedes: wholeNumber("supersedes", values.supersedes, { min: 1 }) }
+          : {}),
       });
       out(
         values.json
@@ -309,7 +340,11 @@ export async function main(argv: string[]): Promise<number> {
     }
     case "monitor": {
       const p = projectFrom(values.project);
-      const m = await startMonitor({ project: p, port: values.port ? Number(values.port) : 0 });
+      const m = await startMonitor({
+        project: p,
+        port:
+          values.port !== undefined ? wholeNumber("port", values.port, { min: 0, max: 65535 }) : 0,
+      });
       out(`Cairntrail monitor for ${p.name}: ${m.url}\nLoopback only. Ctrl+C to stop.`);
       return -1;
     }
