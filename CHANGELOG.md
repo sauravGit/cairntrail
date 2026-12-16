@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/sauravGit/cairntrail/compare/v0.4.1...v0.4.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **vscode:** accept a workspace file that holds exactly one folder ([754dd8e](https://github.com/sauravGit/cairntrail/commit/754dd8e6c9987e4c61b1e8cd1231597e61bcc0c1)), closes [#80](https://github.com/sauravGit/cairntrail/issues/80)
+* **vscode:** ignore a stale cliPath setting and use the bundled CLI ([71d1fe5](https://github.com/sauravGit/cairntrail/commit/71d1fe5de8b190722500fd5a9f4f6641accd3fa9)), closes [#78](https://github.com/sauravGit/cairntrail/issues/78)
+
 ## [0.4.1](https://github.com/sauravGit/cairntrail/compare/v0.3.1...v0.4.1) (2026-12-16)
 
 
