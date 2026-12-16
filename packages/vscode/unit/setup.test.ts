@@ -10,6 +10,7 @@ import {
   mergeMcp,
   planClaudeSetup,
   skillSource,
+  supportDir,
 } from "../src/setup.js";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "ct-setup-"));
@@ -39,6 +40,23 @@ describe("mergeMcp", () => {
   it("is idempotent", () => {
     const once = mergeMcp(null, "/c", "/p");
     expect(mergeMcp(once, "/c", "/p")).toBe(once);
+  });
+});
+
+describe("supportDir", () => {
+  it("follows CAIRNTRAIL_HOME so a test never writes into a real home", () => {
+    const old = process.env.CAIRNTRAIL_HOME;
+    process.env.CAIRNTRAIL_HOME = "/somewhere/else";
+    try {
+      expect(supportDir()).toBe("/somewhere/else");
+      expect(launcherPath()).toBe("/somewhere/else/bin/cairntrail");
+    } finally {
+      if (old === undefined) {
+        delete process.env.CAIRNTRAIL_HOME;
+      } else {
+        process.env.CAIRNTRAIL_HOME = old;
+      }
+    }
   });
 });
 
