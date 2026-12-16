@@ -61,7 +61,12 @@
     f.className = `pill ${s.freshness.stale ? "warn" : ""}`;
     f.textContent = s.freshness.indexedAt
       ? s.freshness.stale
-        ? `${s.freshness.changedSinceIndex} session(s) changed since index`
+        ? [
+            s.freshness.changedSinceIndex && `${s.freshness.changedSinceIndex} session(s) changed`,
+            s.freshness.newSinceIndex && `${s.freshness.newSinceIndex} new`,
+          ]
+            .filter(Boolean)
+            .join(", ") + " since index"
         : "index fresh"
       : "never indexed";
     const cov = s.admission ? s.admission.coverage : [];
