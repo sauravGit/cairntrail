@@ -6,7 +6,7 @@ description: How to run the pipeline for real, first in a throwaway repository, 
 No live run has been recorded yet. Do not mark any claim live-verified until one has.
 
 1. Create a private throwaway repository, copy `.github/`, `scripts/agent-fix/`, `schemas/agent-fix/`
-   and the package files, and complete the [setup checklist](./agent-fix-setup/) there with
+   and the package files, and complete the [setup checklist](../agent-fix-setup/) there with
    spend-capped keys.
 2. File an issue asking for a trivial change (for example a typo in a README), label it `minor`.
 3. Watch the run. Expected: gate passes, round 1 fixer then verify then reviewer then decide,

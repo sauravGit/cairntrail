@@ -14,7 +14,7 @@ still reviews and merges. The pipeline never merges and never approves.
 IMPORTANT: this is a **replay, not a live run**. It runs the pipeline's real trusted code (gate,
 path policy, decision and next-step logic) on **mocked** model outputs, so it shows the decision
 rules exactly, but no model was called. A real end-to-end run has not been recorded yet; the
-[live verification guide](./agent-fix-live/) says how, and [claims](../claims/) tracks it.
+[live verification guide](../agent-fix-live/) says how, and [claims](../../claims/) tracks it.
 Reproduce the replay with `node scripts/agent-fix/demo/demo.mjs`.
 
 ## Flow
@@ -43,13 +43,13 @@ flowchart TB
 
 - **Two model families.** The configuration refuses a Reviewer from the Fixer's family, the same
   model, or an id that does not match its family. No fallback exists. See
-  [ADR 0009](../adr/0009-agent-fix-rounds-and-separation/).
+  [ADR 0009](../../adr/0009-agent-fix-rounds-and-separation/).
 - **Goldfish Reviewer.** Fresh context every round. It sees the fenced issue, the diff, the
   verify summary, its own earlier findings and only id-keyed, capped answers to them, never the
   Fixer's reasoning. Only the Reviewer can resolve a finding.
 - **Separate trust zones.** The Fixer cannot push. Verify and decide hold no secrets. One job
   holds each key. Only the publisher holds the GitHub App token, and it must reproduce the
-  approved commit SHA byte for byte. See [ADR 0010](../adr/0010-agent-fix-publisher-and-secrets/).
+  approved commit SHA byte for byte. See [ADR 0010](../../adr/0010-agent-fix-publisher-and-secrets/).
 - **Policy is code the patch cannot touch.** Protected paths (workflows, release config,
   lockfiles, the pipeline's own scripts and schemas) are a hard-coded floor that the config can
   extend but not shrink; trusted scripts always run from the base commit.
@@ -59,5 +59,5 @@ flowchart TB
 
 ## Where to go next
 
-[Setup checklist](./agent-fix-setup/) (your one-time steps) | [Threat model](./agent-fix-threat-model/)
-| [Configuration and controls](./agent-fix/) | [Claims and their status](../claims/)
+[Setup checklist](../agent-fix-setup/) (your one-time steps) | [Threat model](../agent-fix-threat-model/)
+| [Configuration and controls](../agent-fix/) | [Claims and their status](../../claims/)
