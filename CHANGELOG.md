@@ -1,13 +1,6 @@
 # Changelog
 
-## [0.4.1](https://github.com/sauravGit/cairntrail/compare/v0.4.0...v0.4.1) (2026-12-16)
-
-
-### Bug Fixes
-
-* **vscode:** keep the real HOME in the clean-install gate ([e93dce9](https://github.com/sauravGit/cairntrail/commit/e93dce99038bd9c88f47312594c48ce530613faa)), closes [#73](https://github.com/sauravGit/cairntrail/issues/73)
-
-## [0.4.0](https://github.com/sauravGit/cairntrail/compare/v0.3.1...v0.4.0) (2026-12-16)
+## [0.4.1](https://github.com/sauravGit/cairntrail/compare/v0.3.1...v0.4.1) (2026-12-16)
 
 
 ### Features
@@ -18,6 +11,7 @@
 
 ### Bug Fixes
 
+* **vscode:** keep the real HOME in the clean-install gate ([e93dce9](https://github.com/sauravGit/cairntrail/commit/e93dce99038bd9c88f47312594c48ce530613faa)), closes [#73](https://github.com/sauravGit/cairntrail/issues/73)
 * **cli:** reject partly numeric revision, exit-code and port arguments ([2acc64b](https://github.com/sauravGit/cairntrail/commit/2acc64bdf7b7236b66a27a0c6ed6b5cc8eaa01ea))
 * **core:** find each agent's latest session beyond the ten most recent ([3c14392](https://github.com/sauravGit/cairntrail/commit/3c14392da7920e35432fe986212bbac961f48c44))
 * **core:** report new in-scope sessions as index staleness ([adea61c](https://github.com/sauravGit/cairntrail/commit/adea61cb0435bb5f97e117a07898cef19aee026c))
