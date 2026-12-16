@@ -278,11 +278,14 @@ export function buildHandoff(
   }
   if (engine) {
     try {
-      const recent = engine.last(10);
       const others = new Set(Object.keys(ENGINE_HARNESS));
+      const newest = latestByHarness(
+        engine,
+        [...others].map((agent) => ENGINE_HARNESS[agent] ?? agent),
+      );
       for (const agent of others) {
         const harness = ENGINE_HARNESS[agent] ?? agent;
-        const latest = recent.find((s) => s.harness === harness);
+        const latest = newest.get(harness);
         if (!latest) continue;
         const toHarness = ENGINE_HARNESS[consumer] ?? "claude";
         const body = engine.handoff(latest.id, toHarness);
@@ -301,6 +304,26 @@ export function buildHandoff(
     handoff: redactText(lines.join("\n")),
     contents: { checkpoints: acq.allItems.length, transcripts },
   };
+}
+
+/**
+ * The newest session of each wanted harness. The engine lists sessions newest first and caps the
+ * list, so a window of N recent sessions can hold none of one agent's after N newer sessions of
+ * the other. Widen the window until every wanted harness is found or the index is exhausted.
+ */
+export function latestByHarness(
+  engine: Pick<Engine, "last">,
+  harnesses: string[],
+): Map<string, ReturnType<Engine["last"]>[number]> {
+  const want = new Set(harnesses);
+  const found = new Map<string, ReturnType<Engine["last"]>[number]>();
+  for (let window = 10; ; window *= 4) {
+    const recent = engine.last(window);
+    found.clear();
+    for (const s of recent)
+      if (want.has(s.harness) && !found.has(s.harness)) found.set(s.harness, s);
+    if (found.size === want.size || recent.length < window) return found;
+  }
 }
 
 function clip(s: string, n: number): string {
