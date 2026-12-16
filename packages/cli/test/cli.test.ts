@@ -119,6 +119,8 @@ describe("cli", () => {
     expect((await run("search", "nothingmatchesthis")).code).toBe(1);
     expect((await run("status")).out).toMatch(/consumer copilot-chat: acquired rev 2/);
     expect((await run("status", "--json")).out).toMatch(/"ledgerHead": 2/);
+    expect((await run("status")).out).not.toMatch(/ledger fault/);
+    expect((await run("status", "--json")).out).toMatch(/"ledgerUnreadableLine": null/);
     expect((await run("sources")).out).toMatch(/claude-code/);
     expect((await run("sources", "--json")).out).toMatch(/"roots"/);
     expect((await run("doctor")).out).toMatch(/engine ok/);

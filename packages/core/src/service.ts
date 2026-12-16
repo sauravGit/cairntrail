@@ -17,6 +17,7 @@ import {
   recordDelivery,
   resolveItems,
   sha256,
+  unreadableLedgerLine,
   verifyLedger,
 } from "./ledger.js";
 import { dataHome, projectDirs } from "./paths.js";
@@ -36,6 +37,8 @@ export interface ProjectStatus {
   freshness: Freshness;
   ledgerHead: number;
   ledgerChainBrokenAt: number | null;
+  /** First unreadable physical ledger line (a parse fault; publishing is refused), or null. */
+  ledgerUnreadableLine: number | null;
   consumers: Record<string, ConsumerState>;
 }
 
@@ -67,6 +70,7 @@ export function status(
     freshness: freshness(admission),
     ledgerHead: pubs.at(-1)?.rev ?? 0,
     ledgerChainBrokenAt: verifyLedger(pubs),
+    ledgerUnreadableLine: unreadableLedgerLine(dirs.ledger),
     consumers: readConsumers(dirs),
   };
 }

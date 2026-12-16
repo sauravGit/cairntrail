@@ -25,6 +25,7 @@ interface Status {
   freshness: { indexedAt: string | null; stale: boolean; changedSinceIndex: number };
   ledgerHead: number;
   ledgerChainBrokenAt: number | null;
+  ledgerUnreadableLine?: number | null;
   consumers: Record<string, { consumer: string; acquiredRev: number; acquiredAt: string }>;
 }
 
@@ -207,7 +208,9 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
           `rev ${s.ledgerHead}`,
           s.ledgerChainBrokenAt
             ? `hash chain broken at ${s.ledgerChainBrokenAt}`
-            : "hash chain verified",
+            : s.ledgerUnreadableLine
+              ? `ledger line ${s.ledgerUnreadableLine} is unreadable; publishing is refused`
+              : "hash chain verified",
         ),
       ]),
       group("Sources", cov.length ? cov : [leaf("Not ingested yet")]),
