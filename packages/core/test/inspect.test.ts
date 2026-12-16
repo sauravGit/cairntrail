@@ -167,6 +167,38 @@ describe("refresh by conversation, stale claims and delivery receipts", () => {
       expect(inspect(a, sb.env).returned[0]?.delivery).toBe("mismatch");
     });
 
+    it("still verifies a handoff after more than 200 later receipts", () => {
+      const { sb, a } = delivered();
+      for (const later of [199, 200, 201]) {
+        const sb2 = sandbox();
+        const a2 = register(sb2, "alpha/app");
+        publishItem(a2, "claude-code", { kind: "note", text: "n" }, sb2.env);
+        refresh(a2, "copilot-chat", { env: sb2.env, roots: sb2.roots, engine: null });
+        for (let i = 0; i < later; i++)
+          publishItem(a2, "claude-code", { kind: "note", text: `later ${i}` }, sb2.env);
+        expect(inspect(a2, sb2.env).returned[0]?.delivery, `after ${later} later receipts`).toBe(
+          "match",
+        );
+      }
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("match");
+    });
+
+    it("still reports a mismatch and a missing receipt after more than 200 later receipts", () => {
+      const { sb, a, dirs, file } = delivered();
+      for (let i = 0; i < 250; i++)
+        publishItem(a, "claude-code", { kind: "note", text: `later ${i}` }, sb.env);
+      const h = JSON.parse(readFileSync(file, "utf8"));
+      h.handoff = `${h.handoff}\nINJECTED`;
+      h.handoffSha256 = sha256(h.handoff);
+      writeFileSync(file, JSON.stringify(h));
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("mismatch");
+      const kept = readFileSync(dirs.receipts, "utf8")
+        .split("\n")
+        .filter((l) => l && !l.includes('"kind":"deliver"'));
+      writeFileSync(dirs.receipts, `${kept.join("\n")}\n`);
+      expect(inspect(a, sb.env).returned[0]?.delivery).toBe("unverified");
+    });
+
     it("reports unverified when the linked delivery receipt is missing", () => {
       const { sb, a, dirs } = delivered();
       const kept = readFileSync(dirs.receipts, "utf8")
