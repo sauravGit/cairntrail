@@ -42,6 +42,10 @@ function buildVsix(arch) {
   copyFileSync(join(engine, "deja"), join(bundled, "vendor/deja"));
   copyFileSync(join(engine, "LICENSE"), join(bundled, "vendor/DEJA-VU-LICENSE"));
   chmodSync(join(bundled, "vendor/deja"), 0o755);
+  // The refresh skill that "Set up Claude Code" writes into a project.
+  cpSync(join(root, "installer/templates/claude-skill"), join(bundled, "templates"), {
+    recursive: true,
+  });
   const out = join(
     root,
     "packages/vscode",
