@@ -49,6 +49,58 @@ test.describe("monitor", () => {
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
+  for (const width of [390, 768, 1024, 1440]) {
+    test(`does not overflow the page at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(URL);
+      await expect(page.locator("#items li").first()).toBeVisible();
+      const m = await page.evaluate(() => ({
+        page: document.documentElement.scrollWidth,
+        view: document.documentElement.clientWidth,
+        // A table may scroll inside its wrapper but must never be wider than its card.
+        spill: [...document.querySelectorAll(".card")].filter((c) => c.scrollWidth > c.clientWidth)
+          .length,
+      }));
+      expect(m.page).toBeLessThanOrEqual(m.view);
+      expect(m.spill).toBe(0);
+    });
+  }
+
+  test("lays cards out in two columns on wide screens and one on narrow ones", async ({ page }) => {
+    const cols = async (width: number) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(URL);
+      await expect(page.locator("#items li").first()).toBeVisible();
+      return page.evaluate(
+        () =>
+          new Set(
+            [...document.querySelectorAll("main > .card")].map((c) =>
+              Math.round(c.getBoundingClientRect().left),
+            ),
+          ).size,
+      );
+    };
+    expect(await cols(1440)).toBe(2);
+    expect(await cols(390)).toBe(1);
+  });
+
+  test("keeps the header on one line and aligns labels with values", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(URL);
+    await expect(page.locator("#p-name")).toHaveText("limiter");
+    const brand = await page.locator(".brand").boundingBox();
+    expect(brand && brand.height).toBeLessThan(40);
+    const rows = await page.evaluate(() =>
+      ["Project id", "Ledger", "Indexed"].map((label) => {
+        const dt = [...document.querySelectorAll(".kv dt")].find((d) => d.textContent === label);
+        const dd = dt?.nextElementSibling;
+        const bottom = (e: Element | null | undefined) => e?.getBoundingClientRect().bottom ?? 0;
+        return Math.abs(bottom(dt) - bottom(dd));
+      }),
+    );
+    for (const gap of rows) expect(gap).toBeLessThan(4);
+  });
+
   test("refuses API calls without the token", async ({ request }) => {
     const r = await request.get(`${URL}api/overview`);
     expect(r.status()).toBe(403);
