@@ -9,6 +9,8 @@ export interface CliSpec {
   env: Record<string, string>;
   /** Where it came from, for messages: the user's setting, the copy in this extension, or install.sh. */
   source: "setting" | "bundled" | "installed";
+  /** A cairntrail.cliPath value that was not used because it is stale; see resolveCli. */
+  ignoredSetting?: string;
 }
 
 export interface ResolveOptions {
@@ -32,12 +34,19 @@ export function bundledPaths(extensionPath: string): { cli: string; engine: stri
  * copy bundled in this extension (always the same version as the extension), then the one
  * install.sh placed. The bundled copy runs on the extension host's own Node, so a person who only
  * installed the extension needs no separate Node or installer.
+ *
+ * A setting that names the installer's own location, or a file that no longer exists, is a
+ * leftover rather than a choice: it is ignored (and reported as ignoredSetting) so it cannot
+ * override the bundled copy or leave the extension without a CLI.
  */
 export function resolveCli(opts: ResolveOptions): CliSpec | null {
+  const installed = join(opts.home ?? homedir(), ".local", "bin", "cairntrail");
+  let ignored: Pick<CliSpec, "ignoredSetting"> = {};
   if (opts.setting) {
-    return existsSync(opts.setting)
-      ? { command: opts.setting, args: [], env: {}, source: "setting" }
-      : null;
+    if (opts.setting !== installed && existsSync(opts.setting)) {
+      return { command: opts.setting, args: [], env: {}, source: "setting" };
+    }
+    ignored = { ignoredSetting: opts.setting };
   }
   if (opts.extensionPath) {
     const b = bundledPaths(opts.extensionPath);
@@ -47,12 +56,12 @@ export function resolveCli(opts: ResolveOptions): CliSpec | null {
         args: [b.cli],
         env: { ELECTRON_RUN_AS_NODE: "1", CAIRNTRAIL_DEJA_BIN: b.engine },
         source: "bundled",
+        ...ignored,
       };
     }
   }
-  const installed = join(opts.home ?? homedir(), ".local", "bin", "cairntrail");
   return existsSync(installed)
-    ? { command: installed, args: [], env: {}, source: "installed" }
+    ? { command: installed, args: [], env: {}, source: "installed", ...ignored }
     : null;
 }
 

@@ -279,6 +279,22 @@ export function activate(context: vscode.ExtensionContext): CairntrailApi {
     if (pick) await vscode.commands.executeCommand(pick.command);
   }
 
+  const stale = cli()?.ignoredSetting;
+  if (stale && context.globalState.get<string>("cairntrail.staleCliNotice") !== stale) {
+    void context.globalState.update("cairntrail.staleCliNotice", stale);
+    void vscode.window
+      .showInformationMessage(
+        `Cairntrail ignores the setting cairntrail.cliPath (${stale}): this extension includes its own CLI.`,
+        "Remove setting",
+      )
+      .then((pick) => {
+        if (pick === "Remove setting") {
+          void vscode.workspace
+            .getConfiguration("cairntrail")
+            .update("cliPath", undefined, vscode.ConfigurationTarget.Global);
+        }
+      });
+  }
   try {
     // Keep the stable launcher (named in Claude Code's .mcp.json) pointing at this version.
     if (cli()?.source === "bundled") ensureLauncher(context.extensionPath, process.execPath);
