@@ -3,12 +3,6 @@ title: Quick start
 description: Install Cairntrail on macOS, register one project and hand off between Claude Code and Copilot Chat.
 ---
 
-:::note[Before the first public release]
-The commands below download from GitHub Releases, which exist once v0.1.0 is published. Until
-then, build from source: `pnpm install && pnpm build && node scripts/fetch-deja.mjs &&
-node scripts/package-release.mjs`, then run the installer with `--from release/`.
-:::
-
 ## Requirements
 
 - macOS 15 or later, Apple Silicon or Intel (native, not Rosetta).
@@ -33,6 +27,19 @@ The installer never pipes to a shell, and it asks before it:
 
 It registers only the project you name. If your projects live in one folder, mark that
 folder as never-a-project with `--deny ~/code`.
+
+### Or install with Homebrew
+
+```sh
+brew tap sauravGit/tap
+brew trust sauravGit/tap        # Homebrew refuses third-party taps until you trust them
+brew install cairntrail
+cairntrail project add ~/code/my-app
+```
+
+Homebrew installs the command only. It registers nothing and does not touch Claude Code or VS
+Code. Use `install.sh` above when you want it to configure them for a project, with backups and
+a dry run.
 
 ## 2. Work in Claude Code
 
