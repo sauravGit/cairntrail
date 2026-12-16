@@ -22,7 +22,12 @@ interface Coverage {
 interface Status {
   project: ProjectRecord;
   admission: { coverage: Coverage[]; indexedAt: string | null } | null;
-  freshness: { indexedAt: string | null; stale: boolean; changedSinceIndex: number };
+  freshness: {
+    indexedAt: string | null;
+    stale: boolean;
+    changedSinceIndex: number;
+    newSinceIndex?: number;
+  };
   ledgerHead: number;
   ledgerChainBrokenAt: number | null;
   ledgerUnreadableLine?: number | null;

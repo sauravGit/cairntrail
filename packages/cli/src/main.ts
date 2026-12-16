@@ -107,6 +107,13 @@ export function wholeNumber(
   return n;
 }
 
+function freshnessDetail(f: { changedSinceIndex: number; newSinceIndex: number }): string {
+  const parts = [];
+  if (f.changedSinceIndex) parts.push(`${f.changedSinceIndex} changed`);
+  if (f.newSinceIndex) parts.push(`${f.newSinceIndex} new`);
+  return parts.join(", ") || "not indexed yet";
+}
+
 export async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   const { values, positionals } = parseArgs({
@@ -273,7 +280,7 @@ export async function main(argv: string[]): Promise<number> {
       else {
         out(`${p.name}  ${p.root}`);
         out(
-          `index: ${s.freshness.indexedAt ?? "never"}${s.freshness.stale ? ` (stale: ${s.freshness.changedSinceIndex} changed)` : ""}`,
+          `index: ${s.freshness.indexedAt ?? "never"}${s.freshness.stale ? ` (stale: ${freshnessDetail(s.freshness)})` : ""}`,
         );
         out(
           `ledger head: rev ${s.ledgerHead}${s.ledgerChainBrokenAt ? ` HASH CHAIN BROKEN at ${s.ledgerChainBrokenAt}` : ""}`,
@@ -300,7 +307,7 @@ export async function main(argv: string[]): Promise<number> {
       }
       out(`Active project: ${p.name}  ${p.root}  (id ${p.id})`);
       out(
-        `Ledger head: rev ${i.ledgerHead}   Index: ${i.freshness.indexedAt ?? "never"}${i.freshness.stale ? ` (stale: ${i.freshness.changedSinceIndex} changed)` : ""}`,
+        `Ledger head: rev ${i.ledgerHead}   Index: ${i.freshness.indexedAt ?? "never"}${i.freshness.stale ? ` (stale: ${freshnessDetail(i.freshness)})` : ""}`,
       );
       out("");
       out("Records (oldest first)");

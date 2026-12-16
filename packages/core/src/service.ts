@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { logActivity, readActivity } from "./activity.js";
+import { ADAPTERS, type SourceAdapter } from "./adapters/index.js";
+import { decideAdmission } from "./admission.js";
 import type { AgentId, ConsumerState, ProjectRecord, PublishInput, Receipt } from "./contracts.js";
 import { ENGINE_HARNESS, Engine, type EngineHit } from "./engine.js";
 import { readJson, writeJsonAtomic } from "./fsutil.js";
@@ -28,6 +30,8 @@ export interface Freshness {
   indexedAt: string | null;
   /** Admitted sessions modified after the last index run. */
   changedSinceIndex: number;
+  /** In-scope sessions on disk that the last index run never saw. */
+  newSinceIndex: number;
   stale: boolean;
 }
 
@@ -42,8 +46,41 @@ export interface ProjectStatus {
   consumers: Record<string, ConsumerState>;
 }
 
-export function freshness(report: AdmissionReport | null): Freshness {
-  if (!report?.indexedAt) return { indexedAt: null, changedSinceIndex: 0, stale: true };
+/** Where to look for sessions that appeared after the last index. Tests point this at a sandbox. */
+export interface FreshnessScan {
+  project: ProjectRecord;
+  env?: NodeJS.ProcessEnv;
+  roots?: Record<string, string[]>;
+  adapters?: SourceAdapter[];
+}
+
+/**
+ * Admitted or quarantined sessions on disk that the last index run never saw. Without this a
+ * project indexed before it had any transcripts stays "fresh" forever, because the check below
+ * only re-stats sessions that were already indexed.
+ */
+function sessionsNotIndexed(report: AdmissionReport, scan: FreshnessScan): number {
+  try {
+    const env = scan.env ?? process.env;
+    const known = new Set(report.sessions.map((x) => x.path).filter((x): x is string => !!x));
+    const reg = loadRegistry(env);
+    let fresh = 0;
+    for (const a of scan.adapters ?? ADAPTERS) {
+      const roots = scan.roots?.[a.id] ?? a.defaultRoots(env);
+      for (const f of a.discover(roots)) {
+        if (known.has(f.path)) continue;
+        if (decideAdmission(f.signals, reg.projects, scan.project).status !== "rejected") fresh++;
+      }
+    }
+    return fresh;
+  } catch {
+    return 0;
+  }
+}
+
+export function freshness(report: AdmissionReport | null, scan?: FreshnessScan): Freshness {
+  if (!report?.indexedAt)
+    return { indexedAt: null, changedSinceIndex: 0, newSinceIndex: 0, stale: true };
   const t = Date.parse(report.indexedAt);
   let changed = 0;
   for (const s of report.sessions) {
@@ -54,12 +91,19 @@ export function freshness(report: AdmissionReport | null): Freshness {
       changed++;
     }
   }
-  return { indexedAt: report.indexedAt, changedSinceIndex: changed, stale: changed > 0 };
+  const added = scan ? sessionsNotIndexed(report, scan) : 0;
+  return {
+    indexedAt: report.indexedAt,
+    changedSinceIndex: changed,
+    newSinceIndex: added,
+    stale: changed > 0 || added > 0,
+  };
 }
 
 export function status(
   project: ProjectRecord,
   env: NodeJS.ProcessEnv = process.env,
+  scan: Omit<FreshnessScan, "project" | "env"> = {},
 ): ProjectStatus {
   const dirs = projectDirs(project.id, env);
   const admission = readAdmission(dirs);
@@ -67,7 +111,7 @@ export function status(
   return {
     project,
     admission,
-    freshness: freshness(admission),
+    freshness: freshness(admission, { project, env, ...scan }),
     ledgerHead: pubs.at(-1)?.rev ?? 0,
     ledgerChainBrokenAt: verifyLedger(pubs),
     ledgerUnreadableLine: unreadableLedgerLine(dirs.ledger),
@@ -469,7 +513,7 @@ export function inspect(project: ProjectRecord, env: NodeJS.ProcessEnv = process
   return {
     project,
     ledgerHead: pubs.at(-1)?.rev ?? 0,
-    freshness: freshness(admission),
+    freshness: freshness(admission, { project, env }),
     records,
     consumers: Object.values(readConsumers(dirs)),
     returned: returnedHandoffs(project, env).map((h) => ({

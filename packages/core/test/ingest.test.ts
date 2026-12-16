@@ -91,6 +91,34 @@ describe("ingestion", () => {
     expect(search(a, "concurrentappendword", { env: sb.env }).transcriptHits).toHaveLength(1);
   });
 
+  it("reports a session that appeared after the last index, not only changed ones", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const scan = { roots: sb.roots };
+    runIngest(a, { env: sb.env, roots: sb.roots });
+    expect(status(a, sb.env, scan).freshness).toMatchObject({ stale: false, newSinceIndex: 0 });
+    claudeSession(sb, "late", a.root, [{ role: "user", text: "brand new session" }]);
+    expect(status(a, sb.env, scan).freshness).toMatchObject({
+      stale: true,
+      changedSinceIndex: 0,
+      newSinceIndex: 1,
+    });
+    runIngest(a, { env: sb.env, roots: sb.roots });
+    expect(status(a, sb.env, scan).freshness).toMatchObject({ stale: false, newSinceIndex: 0 });
+  });
+
+  it("does not count a new session that belongs to another project", () => {
+    const sb = sandbox();
+    const a = register(sb, "alpha/app");
+    const other = register(sb, "alpha/other");
+    runIngest(a, { env: sb.env, roots: sb.roots });
+    claudeSession(sb, "elsewhere", other.root, [{ role: "user", text: "someone else's work" }]);
+    expect(status(a, sb.env, { roots: sb.roots }).freshness).toMatchObject({
+      stale: false,
+      newSinceIndex: 0,
+    });
+  });
+
   it("admits Copilot Chat sessions by workspace folder and quarantines multi-root workspaces", () => {
     const sb = sandbox();
     const a = register(sb, "alpha/app");
