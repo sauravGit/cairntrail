@@ -439,7 +439,9 @@ export function inspect(project: ProjectRecord, env: NodeJS.ProcessEnv = process
   const dirs = projectDirs(project.id, env);
   const admission = readAdmission(dirs);
   const pubs = readLedger(dirs);
-  const receipts = readReceipts(dirs);
+  // Every retained receipt, not the display window: a delivery receipt older than the most
+  // recent 200 rows must still verify the handoff it pinned.
+  const receipts = readReceipts(dirs, Number.POSITIVE_INFINITY);
   const records: InspectRecord[] = resolveItems(project, pubs).map((r) => ({
     record: "saved checkpoint",
     agent: r.item.agent,
