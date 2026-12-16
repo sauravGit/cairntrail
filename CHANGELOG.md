@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.0](https://github.com/sauravGit/cairntrail/compare/v0.3.1...v0.4.0) (2026-12-16)
+
+
+### Features
+
+* **vscode:** one-click setup, status bar menu and monitor inside VS Code ([8df3793](https://github.com/sauravGit/cairntrail/commit/8df3793a1d2a14617189bb0a5a260b5b3b38115f)), closes [#63](https://github.com/sauravGit/cairntrail/issues/63) [#64](https://github.com/sauravGit/cairntrail/issues/64)
+* **vscode:** ship the CLI and engine inside a per-architecture VSIX ([0fd60b7](https://github.com/sauravGit/cairntrail/commit/0fd60b75f7e4ef33fa915c8fb934ddc36c5d141b)), closes [#62](https://github.com/sauravGit/cairntrail/issues/62)
+
+
+### Bug Fixes
+
+* **cli:** reject partly numeric revision, exit-code and port arguments ([2acc64b](https://github.com/sauravGit/cairntrail/commit/2acc64bdf7b7236b66a27a0c6ed6b5cc8eaa01ea))
+* **core:** find each agent's latest session beyond the ten most recent ([3c14392](https://github.com/sauravGit/cairntrail/commit/3c14392da7920e35432fe986212bbac961f48c44))
+* **core:** report new in-scope sessions as index staleness ([adea61c](https://github.com/sauravGit/cairntrail/commit/adea61cb0435bb5f97e117a07898cef19aee026c))
+* **core:** show an unreadable ledger line in status ([948cda8](https://github.com/sauravGit/cairntrail/commit/948cda842b88946faee9a29c13fd4c3dfd774470))
+* **core:** verify a delivery against every retained receipt ([8ca6f3a](https://github.com/sauravGit/cairntrail/commit/8ca6f3a4c758569526773f91989ddb9a74ded543))
+* **docs:** correct relative links between contributing pages ([c11256c](https://github.com/sauravGit/cairntrail/commit/c11256c12e2cbb38c0e41ebbe3691f7e40ae6b6f)), closes [#71](https://github.com/sauravGit/cairntrail/issues/71)
+* **monitor:** lay cards and tables out without overflow ([9275e2e](https://github.com/sauravGit/cairntrail/commit/9275e2ebbb2ee830eb6c943403b4c9f3ecfb57cf))
+* **monitor:** make scrolling tables keyboard-focusable and keep lint clean ([517d18e](https://github.com/sauravGit/cairntrail/commit/517d18e8447a120e327be35486edf9d60d21f174))
+* **release:** give git credentials to the Homebrew tap push ([59a0640](https://github.com/sauravGit/cairntrail/commit/59a064079b1fae0017d67b1f837016a73bbea0c3))
+* **vscode:** read files directly instead of checking first ([3eb138a](https://github.com/sauravGit/cairntrail/commit/3eb138a9773136041565552ab3e828fd3c51fce3)), closes [#63](https://github.com/sauravGit/cairntrail/issues/63)
+
 ## [0.3.1](https://github.com/sauravGit/cairntrail/compare/v0.3.0...v0.3.1) (2026-12-10)
 
 
