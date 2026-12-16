@@ -52,8 +52,10 @@ class Cairntrail < Formula
     <<~EOS
       Cairntrail registers nothing on install. Register one project:
         cairntrail project add /path/to/project
-      To configure Claude Code and VS Code for that project with backups and a dry run,
-      use install.sh from the release instead.
+      Then in Claude Code, ask it to publish a Cairntrail decision, or in VS Code run
+      "Cairntrail: Refresh context". To have Claude Code and VS Code configured for the project
+      with backups and a dry run, use install.sh from the release instead.
+      If Homebrew refuses this tap as untrusted, run: brew trust sauravGit/tap
     EOS
   end
 

@@ -35,6 +35,15 @@ bash install.sh --project ~/code/my-app --dry-run   # prints every change and th
 bash install.sh --project ~/code/my-app             # asks before touching Claude Code or VS Code
 ```
 
+Prefer Homebrew? Recent Homebrew refuses third-party taps until you trust them:
+
+```sh
+brew tap sauravGit/tap
+brew trust sauravGit/tap
+brew install cairntrail
+cairntrail project add ~/code/my-app
+```
+
 Then, in Claude Code: _"Publish a Cairntrail decision: use a token bucket, because clients are bursty."_
 In VS Code, run **Cairntrail: Refresh context**. Copilot Chat gets the decision, its rationale and
 everything else since its last refresh, with a receipt.
