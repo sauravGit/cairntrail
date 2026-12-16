@@ -38,10 +38,10 @@ issue, dedicated spend-capped keys.
 
 ## Read next
 
-- [The pipeline: design, flow chart and replay](./agent-fix-pipeline/)
-- [Setup checklist](./agent-fix-setup/) (what you must do once)
-- [Threat model](./agent-fix-threat-model/)
-- [Live verification](./agent-fix-live/) and [claims](../claims/)
-- [ADR 0009](../adr/0009-agent-fix-rounds-and-separation/) and [ADR 0010](../adr/0010-agent-fix-publisher-and-secrets/)
+- [The pipeline: design, flow chart and replay](../agent-fix-pipeline/)
+- [Setup checklist](../agent-fix-setup/) (what you must do once)
+- [Threat model](../agent-fix-threat-model/)
+- [Live verification](../agent-fix-live/) and [claims](../../claims/)
+- [ADR 0009](../../adr/0009-agent-fix-rounds-and-separation/) and [ADR 0010](../../adr/0010-agent-fix-publisher-and-secrets/)
 
 Code and issue text are sent to Anthropic and Google to run the agents.
